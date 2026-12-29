@@ -7,6 +7,7 @@ dependencies = [
   "aio-pika==10.2.6",
   "asyncpg==0.32.0",
   "pydantic==2.14.4",
+  "tzdata==2026.6",
 ]
 
 [dependency-groups]
@@ -131,6 +132,10 @@ exclude_also = [
   'if __name__ == "__main__":',
 ]
 
+[tool.deptry.per_rule_ignores]
+# Nadie la importa por su nombre: es de donde zoneinfo lee las zonas horarias.
+DEP002 = ["tzdata"]
+
 [tool.vulture]
 paths = ["src", "tests"]
 # Con más confianza se le escapan las funciones, las clases y los métodos sin uso, que valen 60.
@@ -144,5 +149,6 @@ ignore_decorators = ["@pytest.fixture*"]
 source_paths = ["src"]
 only_mutate = ["src/taskflow_worker/domain/*", "src/taskflow_worker/application/*"]
 pytest_add_cli_args_test_selection = [
-  "tests/unit/test_apply_event.py", "tests/unit/test_owner_copy.py", "tests/unit/test_task_copy.py",
+  "tests/unit/test_apply_event.py", "tests/unit/test_delete_old_reports.py", "tests/unit/test_generate_report.py",
+  "tests/unit/test_owner_copy.py", "tests/unit/test_report.py", "tests/unit/test_task_copy.py",
 ]

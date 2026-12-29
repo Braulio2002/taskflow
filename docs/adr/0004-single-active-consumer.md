@@ -18,13 +18,13 @@ Los cambios de una persona deben aplicarse en orden. Con dos workers leyendo la 
 
 `x-single-active-consumer` en `worker.events` y un mensaje a la vez. La cola de resultados no lo lleva: puede haber dos avisos de un mismo reporte, pero cada uno trae el número de su pedido y la API ignora el atrasado ([ADR 0003](0003-numbered-task-copy.md)).
 
-**El consumidor activo da el orden; la base da la seguridad.** RabbitMQ decide a quién entrega, pero no detiene a un worker que quedó congelado. Por eso cada mensaje abre una transacción que bloquea la fila de la persona y vuelve a mirar el número antes de escribir. Si despierta el worker anterior, encuentra el número ya aplicado y no hace nada.
+**El consumidor activo da el orden; la base da la seguridad.** RabbitMQ decide a quién entrega, pero no detiene a un worker que quedó congelado. Por eso cada mensaje abre una transacción que bloquea la fila de la persona y vuelve a mirar el número antes de escribir. Si despierta el worker anterior, encuentra el número ya aplicado y no hace nada. Si estaba escribiendo un reporte, descubre que perdió el bloqueo y borra los archivos que acaba de dejar.
 
 ### Qué pasa cuando algo falla
 
 | Fallo | Qué hace el worker | ¿Gasta un intento? |
 |---|---|---|
-| PostgreSQL no responde | Conserva el mensaje y su turno, y reintenta ese mismo evento. Si pasan 10 minutos sin avanzar, deja de recibir (`basic.cancel`), devuelve el mensaje con `basic.nack` y se vuelve a conectar cuando la base responde | No |
+| No responde algo que hace falta: PostgreSQL, la confirmación de una respuesta o, al borrar una cuenta, la carpeta de reportes | Conserva el mensaje y su turno, y reintenta ese mismo evento. Si pasan 10 minutos sin avanzar, deja de recibir (`basic.cancel`), devuelve el mensaje con `basic.nack` y se vuelve a conectar cuando la base responde | No |
 | El worker muere o pierde la conexión con un mensaje en la mano | Nada: RabbitMQ lo devuelve solo | Sí. Al tercero va a la cola de muertos, y el hueco se corrige con la copia completa |
 | El mensaje no se puede procesar | Espera un momento y lo devuelve con `basic.reject` | Sí. Al tercero va a la cola de muertos |
 | El mensaje está mal formado | Va directo a la cola de muertos | No aplica |
@@ -47,7 +47,8 @@ No se usa la espera entre reintentos de RabbitMQ (`delayed-retry`): dejaría pas
 - Si solo el worker activo pierde su base, el relevo tarda hasta 10 minutos, tenga o no un mensaje en la mano: uno podría venir en camino, y al soltar el turno el siguiente se le adelantaría. Mientras espera, su contenedor aparece como no saludable. En ese relevo todavía puede quedar un hueco, que se corrige con la copia completa.
 - Apagar el worker mientras espera a la base gasta un intento. Con la base caída no pasa de uno: al arrancar otra vez no toma mensajes hasta que contesta. Si contesta pero no deja guardar, por ejemplo con el disco lleno, apagarlo tres veces sí manda ese mensaje a la cola de muertos, y el hueco se corrige con la copia completa.
 - El techo es lo que procesa un worker. Si algún día queda corto, el paso siguiente es repartir a las personas en varias colas, y eso no cambia los eventos ni el cálculo.
-- Una sola cola significa que un mensaje que se reintenta hace esperar a todos. Por eso son tres intentos y cada consulta del worker tiene 5 segundos.
+- Una sola cola significa que un mensaje que se reintenta hace esperar a todos. Por eso son tres intentos y cada consulta del worker tiene 5 segundos. También esperan todos si la carpeta falla al borrar una cuenta: seguir de largo dejaría archivos de alguien que ya no existe.
+- La copia completa corrige cualquier hueco menos uno. Si el aviso de una cuenta eliminada termina en la cola de muertos, de esa persona ya no llega nada más, y hay que reenviarlo a mano.
 - Las colas son `quorum` aunque hay un solo nodo, así que aquí no replican. Se usan por el límite de intentos y por el envío seguro a la cola de muertos, y la misma definición sirve con tres nodos.
 - Los límites van en políticas y no como argumentos de la cola. Los argumentos no se pueden cambiar después, y una política sí.
 

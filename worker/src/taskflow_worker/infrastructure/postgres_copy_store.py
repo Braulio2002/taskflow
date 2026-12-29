@@ -1,5 +1,6 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
+from datetime import datetime
 from uuid import UUID
 
 import asyncpg
@@ -7,7 +8,7 @@ from asyncpg import Connection
 
 from taskflow_worker.application.copy_store import CopyStoreUnavailableError, CopyTransaction
 from taskflow_worker.domain.owner_copy import OwnerCopy
-from taskflow_worker.domain.task_copy import TaskCopy
+from taskflow_worker.domain.task_copy import TaskCopy, TaskStatus
 from taskflow_worker.infrastructure.settings import DatabaseSettings
 
 _CONNECT_SECONDS = 3
@@ -28,7 +29,8 @@ class PostgresCopyStore:
     async def check(self) -> None:
         """Comprueba de una vez la conexión, las migraciones y el permiso de lectura."""
         async with self._session() as connection:
-            await connection.execute("SELECT 1 FROM owners LIMIT 1")
+            # Una tabla de cada migración. Con LIMIT 0 no lee filas, y aun así falla si falta la tabla o el permiso.
+            await connection.execute("SELECT FROM owners, report_files LIMIT 0")
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[CopyTransaction]:
@@ -118,8 +120,17 @@ class PostgresCopyTransaction:
             owner.snapshot_first_sequence,
         )
 
-    async def save_task(self, owner_id: UUID, task: TaskCopy) -> None:
-        await self._connection.execute(
+    async def tasks_of(self, owner_id: UUID) -> list[TaskCopy]:
+        rows = await self._connection.fetch(
+            "SELECT task_id, title, status, created_at, completed_at FROM task_copies WHERE owner_id = $1", owner_id
+        )
+        return [
+            TaskCopy(row["task_id"], row["title"], TaskStatus(row["status"]), row["created_at"], row["completed_at"])
+            for row in rows
+        ]
+
+    async def save_tasks(self, owner_id: UUID, tasks: Sequence[TaskCopy]) -> None:
+        await self._connection.executemany(
             """
             INSERT INTO task_copies (owner_id, task_id, title, status, created_at, completed_at)
             VALUES ($1, $2, $3, $4, $5, $6)
@@ -129,12 +140,7 @@ class PostgresCopyTransaction:
                 created_at = EXCLUDED.created_at,
                 completed_at = EXCLUDED.completed_at
             """,
-            owner_id,
-            task.task_id,
-            task.title,
-            task.status,
-            task.created_at,
-            task.completed_at,
+            [(owner_id, task.task_id, task.title, task.status, task.created_at, task.completed_at) for task in tasks],
         )
 
     async def delete_task(self, owner_id: UUID, task_id: UUID) -> None:
@@ -144,3 +150,23 @@ class PostgresCopyTransaction:
 
     async def delete_all_tasks(self, owner_id: UUID) -> None:
         await self._connection.execute("DELETE FROM task_copies WHERE owner_id = $1", owner_id)
+
+    async def save_report(self, report_id: UUID, owner_id: UUID, created_at: datetime) -> None:
+        await self._connection.execute(
+            """
+            INSERT INTO report_files (report_id, owner_id, created_at) VALUES ($1, $2, $3)
+            ON CONFLICT (report_id) DO NOTHING
+            """,
+            report_id,
+            owner_id,
+            created_at,
+        )
+
+    async def delete_reports_of(self, owner_id: UUID) -> list[UUID]:
+        rows = await self._connection.fetch(
+            "DELETE FROM report_files WHERE owner_id = $1 RETURNING report_id", owner_id
+        )
+        return [row["report_id"] for row in rows]
+
+    async def delete_reports_before(self, moment: datetime) -> None:
+        await self._connection.execute("DELETE FROM report_files WHERE created_at < $1", moment)

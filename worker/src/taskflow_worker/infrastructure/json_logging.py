@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import override
 
 from taskflow_worker.infrastructure.failure_reason import failure_reason
+from taskflow_worker.infrastructure.instant import to_instant
 from taskflow_worker.infrastructure.settings import LogLevel
 
 _OWN_LOGGERS = "taskflow_worker"
@@ -34,10 +35,9 @@ class JsonFormatter(logging.Formatter):
 
     @override
     def format(self, record: logging.LogRecord) -> str:
-        time = datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds")
         entry: dict[str, object] = {
             "level": _LEVEL_NAMES.get(record.levelno, "error"),
-            "time": time.replace("+00:00", "Z"),
+            "time": to_instant(datetime.fromtimestamp(record.created, UTC)),
             "service": "worker",
         }
         if current := correlation_id.get():

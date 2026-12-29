@@ -19,7 +19,8 @@ FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90
 RUN apk upgrade --no-cache \
   && rm -rf /usr/local/bin/pip* /usr/local/lib/python3.14/site-packages/pip* /usr/local/lib/python3.14/ensurepip \
   && python -m compileall -q /usr/local/lib/python3.14
-ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
+# Sin PYTHONTZPATH, las zonas horarias saldrían del sistema de la imagen base y no del paquete fijado en uv.lock.
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONTZPATH=""
 COPY --from=build /app/.venv /app/.venv
 USER 10001:10001
 CMD ["python", "-m", "taskflow_worker"]

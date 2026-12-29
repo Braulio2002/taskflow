@@ -20,6 +20,7 @@ def valid_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("postgres_password", "rabbitmq_password"):
         (tmp_path / name).write_text("k" * 32, encoding="utf-8")
     monkeypatch.setenv("SECRETS_DIRECTORY", str(tmp_path))
+    monkeypatch.setenv("REPORTS_DIRECTORY", str(tmp_path))
 
 
 def lines(output: str) -> list[dict[str, object]]:

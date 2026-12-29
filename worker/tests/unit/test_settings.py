@@ -7,6 +7,7 @@ from taskflow_worker.infrastructure.settings import (
     load_database_settings,
     load_logging_settings,
     load_rabbitmq_settings,
+    load_report_settings,
 )
 
 KEY = "k" * 32
@@ -96,3 +97,14 @@ def test_the_settings_never_show_the_key(environment: dict[str, str]) -> None:
 def test_an_unknown_level_is_rejected() -> None:
     with pytest.raises(InvalidSettingsError):
         load_logging_settings({"TASKFLOW_LOG_LEVEL": "verbose"})
+
+
+def test_the_reports_go_to_the_configured_folder(tmp_path: Path) -> None:
+    assert load_report_settings({"REPORTS_DIRECTORY": str(tmp_path)}).directory == str(tmp_path)
+
+
+def test_a_folder_for_the_reports_that_does_not_exist_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(InvalidSettingsError) as failure:
+        load_report_settings({"REPORTS_DIRECTORY": str(tmp_path / "missing")})
+
+    assert failure.value.problems == ["REPORTS_DIRECTORY: not_writable"]

@@ -17,7 +17,7 @@ pytestmark = pytest.mark.usefixtures("signals_as_they_were")
 @asynccontextmanager
 async def running(system: System) -> AsyncIterator[asyncio.Task[None]]:
     """Como en producción, con las señales conectadas."""
-    task = asyncio.create_task(worker.run(system.worker_database, system.worker_rabbitmq))
+    task = asyncio.create_task(worker.run(system.worker_database, system.worker_rabbitmq, system.report_settings))
     try:
         yield task
     finally:

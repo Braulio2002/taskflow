@@ -2,23 +2,23 @@ import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from functools import partial
+from datetime import timedelta
 from pathlib import Path
 from uuid import UUID, uuid7
 
 from asyncpg import Connection
 
-from support.containers import Services
-from support.events import a_task, task_event
+from support.answers import CONTRACT
+from support.containers import Services, connect
+from support.events import CREATED_AT, Json, a_task, task_event
 from support.network_link import NetworkLink
 from support.queues import Queues
+from taskflow_worker.__main__ import assemble
 from taskflow_worker.domain.owner_copy import OwnerCopy
 from taskflow_worker.domain.task_copy import TaskCopy, TaskStatus
 from taskflow_worker.infrastructure.event_consumer import EventConsumer
 from taskflow_worker.infrastructure.heartbeat import Heartbeat
-from taskflow_worker.infrastructure.postgres_copy_store import PostgresCopyStore
-from taskflow_worker.infrastructure.settings import DatabaseSettings, RabbitMqSettings
-from taskflow_worker.infrastructure.subscription import subscribe
+from taskflow_worker.infrastructure.settings import DatabaseSettings, RabbitMqSettings, ReportSettings
 
 _PATIENCE_SECONDS = 30
 
@@ -84,23 +84,29 @@ class System:
             update={"host": "127.0.0.1", "port": self.rabbitmq_link.port}
         )
 
+    @property
+    def reports(self) -> Path:
+        return self.folder / "reports"
+
+    @property
+    def report_settings(self) -> ReportSettings:
+        return ReportSettings.model_construct(directory=str(self.reports))
+
     @asynccontextmanager
     async def worker(
         self, name: str = "worker", database: DatabaseSettings | None = None
     ) -> AsyncIterator[RunningWorker]:
         """Llega a la base por el camino que se puede cortar, salvo que la prueba le dé otro."""
-        store = PostgresCopyStore(database or self.worker_database)
-        heartbeat = self.folder / name
-        consumer = EventConsumer(partial(subscribe, self.worker_rabbitmq), store, Heartbeat(heartbeat))
-        worker = RunningWorker(consumer, heartbeat, asyncio.create_task(consumer.run()))
-        try:
-            yield worker
-            await worker.stop()
-        finally:
-            # Si la prueba falló, el worker sigue en marcha: que no quede nadie tomando mensajes de la siguiente.
-            worker.task.cancel()
-            await asyncio.wait({worker.task})
-            store.close()
+        heartbeat, database = self.folder / name, database or self.worker_database
+        async with assemble(database, self.worker_rabbitmq, self.report_settings, Heartbeat(heartbeat)) as consumer:
+            worker = RunningWorker(consumer, heartbeat, asyncio.create_task(consumer.run()))
+            try:
+                yield worker
+                await worker.stop()
+            finally:
+                # Si la prueba falló, el worker sigue en marcha: que no quede nadie tomando mensajes de la siguiente.
+                worker.task.cancel()
+                await asyncio.wait({worker.task})
 
     async def copy_of(self, owner_id: UUID) -> Copy:
         owners = await self.database.fetch(
@@ -121,6 +127,22 @@ class System:
             TaskCopy(row["task_id"], row["title"], TaskStatus(row["status"]), row["created_at"], row["completed_at"])
             for row in rows
         ]
+
+    async def next_answer(self) -> Json:
+        """Lo siguiente que recibiría la API, que siempre tiene que cumplir el contrato."""
+        found: list[Json] = []
+
+        async def has_arrived() -> bool:
+            found.extend(await self.queues.take_answer())
+            return found != []
+
+        await eventually(has_arrived)
+        CONTRACT.validate(found[0])
+        return found[0]
+
+    async def reports_of(self, owner_id: UUID) -> list[UUID]:
+        rows = await self.database.fetch("SELECT report_id FROM report_files WHERE owner_id = $1", owner_id)
+        return [row["report_id"] for row in rows]
 
     async def reaches(self, owner_id: UUID, sequence: int) -> None:
         async def has_arrived() -> bool:
@@ -149,6 +171,46 @@ class System:
         async with self.database.transaction():
             await self.database.execute("LOCK TABLE owners IN ACCESS EXCLUSIVE MODE")
             yield
+
+    @asynccontextmanager
+    async def holding_the_number(self) -> AsyncIterator[None]:
+        """El worker hace todo lo de un evento y se queda esperando al guardar el número, que es lo último."""
+        migrations = await connect(self.services.database_for("migrations"))
+        await migrations.execute(
+            """
+            CREATE FUNCTION wait_for_the_test() RETURNS trigger LANGUAGE plpgsql
+            AS 'BEGIN PERFORM pg_advisory_xact_lock(1); RETURN NEW; END';
+            CREATE TRIGGER wait_for_the_test BEFORE UPDATE ON owners
+            FOR EACH ROW EXECUTE FUNCTION wait_for_the_test();
+            """
+        )
+        try:
+            async with self.database.transaction():
+                await self.database.execute("SELECT pg_advisory_xact_lock(1)")
+                yield
+        finally:
+            await migrations.execute("DROP FUNCTION wait_for_the_test CASCADE")
+            await migrations.close()
+
+    @asynccontextmanager
+    async def without_access_to_the_reports(self) -> AsyncIterator[None]:
+        """Como una base a la que le falta la migración de esa tabla."""
+        migrations = await connect(self.services.database_for("migrations"))
+        await migrations.execute("REVOKE SELECT ON report_files FROM taskflow_worker")
+        try:
+            yield
+        finally:
+            await migrations.execute("GRANT SELECT ON report_files TO taskflow_worker")
+            await migrations.close()
+
+    async def add_tasks(self, owner_id: UUID, count: int) -> None:
+        """Directo a la copia: la prueba necesita muchas tareas, no los eventos que las trajeron."""
+        rows = [
+            (owner_id, uuid7(), f"Tarea {number} 🧾", "completed", CREATED_AT, CREATED_AT + timedelta(seconds=number))
+            for number in range(count)
+        ]
+        columns = ["owner_id", "task_id", "title", "status", "created_at", "completed_at"]
+        await self.database.copy_records_to_table("task_copies", records=rows, columns=columns)
 
     async def is_blocked(self, transactions: int = 1) -> None:
         """Lo que bloqueó la prueba ya tiene a esas transacciones esperando."""

@@ -1,3 +1,4 @@
+import os
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Literal
@@ -44,6 +45,12 @@ class RabbitMqSettings(BaseModel):
     password: _Secret = Field(validation_alias="rabbitmq_password")
 
 
+class ReportSettings(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    directory: _Text = Field(default="/reports", validation_alias="REPORTS_DIRECTORY")
+
+
 def load_logging_settings(environment: Mapping[str, str]) -> LoggingSettings:
     return _load(LoggingSettings, environment)
 
@@ -54,6 +61,14 @@ def load_database_settings(environment: Mapping[str, str]) -> DatabaseSettings:
 
 def load_rabbitmq_settings(environment: Mapping[str, str]) -> RabbitMqSettings:
     return _load(RabbitMqSettings, _with_secret(environment, "rabbitmq_password"))
+
+
+def load_report_settings(environment: Mapping[str, str]) -> ReportSettings:
+    settings = _load(ReportSettings, environment)
+    # Con un volumen mal montado, el worker parecería sano y ningún reporte saldría bien.
+    if not os.access(settings.directory, os.R_OK | os.W_OK | os.X_OK):
+        raise InvalidSettingsError(["REPORTS_DIRECTORY: not_writable"])
+    return settings
 
 
 def _load[Settings: BaseModel](model: type[Settings], values: Mapping[str, str]) -> Settings:

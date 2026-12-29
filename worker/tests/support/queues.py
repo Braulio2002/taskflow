@@ -1,3 +1,4 @@
+import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -59,6 +60,25 @@ class Queues:
             case other:
                 raise AssertionError(other)
 
+    async def take_answer(self) -> list[Json]:
+        """Saca la siguiente respuesta para la API, o nada si todavía no hay."""
+        queue = await self._watching.get_queue("api.results", ensure=False)
+        message = await queue.get(fail=False)
+        if message is None:
+            return []
+        await message.ack()
+        return [json.loads(message.body)]
+
+    @asynccontextmanager
+    async def without_anyone_for_the_answers(self) -> AsyncIterator[None]:
+        """RabbitMQ acepta la respuesta, pero ninguna cola la recibe: se perdería sin que nadie lo note."""
+        queue = await self._watching.get_queue("api.results", ensure=False)
+        await queue.unbind("taskflow.results", routing_key="#")
+        try:
+            yield
+        finally:
+            await queue.bind("taskflow.results", routing_key="#")
+
     async def recreate_events_queue(self) -> None:
         """La borra, como podría hacer una persona por error, y la vuelve a crear igual."""
         await self._watching.queue_delete("worker.events")
@@ -68,7 +88,7 @@ class Queues:
         await queue.bind("taskflow.events", routing_key="#")
 
     async def empty(self) -> None:
-        for name in ("worker.events", "worker.events.dead", "api.results.dead"):
+        for name in ("worker.events", "worker.events.dead", "api.results", "api.results.dead"):
             await (await self._watching.get_queue(name, ensure=False)).purge()
 
 

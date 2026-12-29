@@ -8,18 +8,24 @@ from uuid import uuid7
 
 import pytest
 
-from support.events import a_task, an_owner, task_event
+from support.events import a_task, an_owner, request_event, task_event
 from support.in_memory_copy_store import InMemoryCopyStore
+from support.in_memory_worker import InMemoryWorker
 from support.logs import is_reported, reports
+from support.recorded_answers import RecordedAnswers
+from support.reports import CALCULATED_AT
 from support.scripted_queue import ScriptedQueue
 from support.system import eventually
+from taskflow_worker.application.answers import AnswersUnavailableError
 from taskflow_worker.application.copy_store import CopyStoreUnavailableError
 from taskflow_worker.infrastructure import backoff, event_consumer
 from taskflow_worker.infrastructure.event_consumer import EventConsumer
+from taskflow_worker.infrastructure.event_handler import EventHandler
 from taskflow_worker.infrastructure.heartbeat import Heartbeat
 
 NO_DATABASE = "the database is not available"
-NOT_SAVED = "could not save the event: it will be tried again"
+NOT_CONFIRMED = "RabbitMQ did not confirm an answer"
+NOT_APPLIED = "could not apply the event: it will be tried again"
 OWNER = uuid7()
 EVENT = task_event(OWNER, 1, a_task())
 
@@ -65,6 +71,7 @@ class ScriptedClock:
 class ScriptedWorker:
     queue: ScriptedQueue
     database: ScriptedDatabase
+    answers: RecordedAnswers
     consumer: EventConsumer
     heartbeat: Path
     clock: ScriptedClock
@@ -88,7 +95,7 @@ class ScriptedWorker:
         enough = self.database.uses + 4
         await becomes_true(lambda: self.database.uses >= enough)
 
-    async def answers(self, *expected: str) -> None:
+    async def answers_are(self, *expected: str) -> None:
         await becomes_true(lambda: self.queue.answers == list(expected))
 
 
@@ -102,8 +109,10 @@ async def becomes_true(condition: Callable[[], bool]) -> None:
 @pytest.fixture
 async def worker(tmp_path: Path) -> ScriptedWorker:
     queue, database, heartbeat, clock = ScriptedQueue(), ScriptedDatabase(), tmp_path / "heartbeat", ScriptedClock()
-    consumer = EventConsumer(queue.subscribe, database, Heartbeat(heartbeat), clock)
-    return ScriptedWorker(queue, database, consumer, heartbeat, clock)
+    inside = InMemoryWorker(store=database)
+    handler = EventHandler(database, inside.apply_event)
+    consumer = EventConsumer(queue.subscribe, handler, Heartbeat(heartbeat), clock)
+    return ScriptedWorker(queue, database, inside.answers, consumer, heartbeat, clock)
 
 
 def wait_between_attempts(monkeypatch: pytest.MonkeyPatch, seconds: float) -> None:
@@ -122,7 +131,9 @@ async def test_an_outage_that_goes_on_is_reported_again_as_an_error(
         await worker.queue.deliver(EVENT)
         await is_reported(caplog, NO_DATABASE, times=25)
 
-    levels = [[report["levelname"] for report in reports(caplog, message)][:25] for message in (NO_DATABASE, NOT_SAVED)]
+    levels = [
+        [report["levelname"] for report in reports(caplog, message)][:25] for message in (NO_DATABASE, NOT_APPLIED)
+    ]
     assert levels == [["WARNING", *["DEBUG"] * 11, "ERROR", *["DEBUG"] * 11, "ERROR"]] * 2
 
 
@@ -137,7 +148,7 @@ async def test_fr_12_an_event_stays_in_hand_until_the_database_comes_back(
         await worker.fails_several_times()
         answers_during_the_outage = worker.queue.answers.copy()
         worker.database.failure = None
-        await worker.answers("ack")
+        await worker.answers_are("ack")
 
     assert answers_during_the_outage == []
 
@@ -156,7 +167,7 @@ async def test_fr_12_an_event_that_arrives_during_a_failing_check_also_stays_in_
         await worker.fails_several_times()
         answers_during_the_outage = worker.queue.answers.copy()
         worker.database.failure = None
-        await worker.answers("ack")
+        await worker.answers_are("ack")
 
     assert answers_during_the_outage == []
 
@@ -185,14 +196,14 @@ async def test_a_worker_gives_up_its_turn_and_then_its_message_after_ten_minutes
         await worker.is_open()
         worker.clock.now += 3600
         await worker.queue.deliver(EVENT)
-        await worker.answers("ack")
+        await worker.answers_are("ack")
         worker.database.failure = CopyStoreUnavailableError()
         await worker.queue.deliver(EVENT)
         worker.clock.now += 599
         await worker.fails_several_times()
         answers_before_ten_minutes = worker.queue.answers.copy()
         worker.clock.now += 1
-        await worker.answers("ack", "cancel", "nack")
+        await worker.answers_are("ack", "cancel", "nack")
 
     assert answers_before_ten_minutes == ["ack"]
 
@@ -263,3 +274,49 @@ async def test_an_event_that_failed_waits_before_going_back_to_the_queue(
         answers_during_the_pause = worker.queue.answers.copy()
 
     assert answers_during_the_pause == []
+
+
+async def test_a_request_stays_in_hand_until_its_answer_is_confirmed(
+    worker: ScriptedWorker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG")
+    wait_between_attempts(monkeypatch, 0)
+    worker.answers.failure = AnswersUnavailableError()
+    async with worker.running():
+        await worker.is_open()
+        await worker.queue.deliver(request_event(OWNER, 1, uuid7()))
+        await is_reported(caplog, NOT_CONFIRMED, times=4)
+        answers_during_the_outage = worker.queue.answers.copy()
+        worker.answers.failure = None
+        await worker.answers_are("ack")
+
+    assert (answers_during_the_outage, len(worker.answers.sent)) == ([], 1)
+
+
+async def test_a_request_without_a_confirmed_answer_is_given_back_after_ten_minutes(
+    worker: ScriptedWorker, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG")
+    wait_between_attempts(monkeypatch, 0)
+    worker.answers.failure = AnswersUnavailableError()
+    async with worker.running():
+        await worker.is_open()
+        await worker.queue.deliver(request_event(OWNER, 1, uuid7()))
+        await is_reported(caplog, NOT_CONFIRMED)
+        worker.clock.now += 600
+        await worker.answers_are("cancel", "nack")
+
+    assert worker.database.owners[OWNER].last_sequence == 0
+
+
+async def test_fr_15_an_expired_request_is_named_and_leaves_the_queue(
+    worker: ScriptedWorker, caplog: pytest.LogCaptureFixture
+) -> None:
+    expired = request_event(OWNER, 1, uuid7(), expires_at=CALCULATED_AT)
+    async with worker.running():
+        await worker.is_open()
+        await worker.queue.deliver(expired)
+        await worker.answers_are("ack")
+
+    [report] = reports(caplog, "the request had expired: this attempt generated nothing")
+    assert (str(report["eventId"]), worker.answers.sent) == (expired["id"], [])

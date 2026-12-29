@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from taskflow_worker.domain.task_copy import TaskCopy
@@ -22,15 +23,34 @@ class AccountDeleted:
 
 
 @dataclass(frozen=True, slots=True)
+class SnapshotPart:
+    """Una parte de la copia completa que la API envía cuando al worker le faltó un evento."""
+
+    part: int
+    parts: int
+    tasks: tuple[TaskCopy, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ReportRequested:
+    report_id: UUID
+    time_zone: str
+    expires_at: datetime
+    """Desde este momento la API ya dio el reporte por fallido y nadie espera la respuesta."""
+
+
+@dataclass(frozen=True, slots=True)
 class UnknownChange:
     """Un tipo de evento que esta versión no conoce, porque la API se actualizó antes."""
 
 
-type Change = TaskSaved | TaskDeleted | AccountDeleted | UnknownChange
+type Change = TaskSaved | TaskDeleted | AccountDeleted | SnapshotPart | ReportRequested | UnknownChange
 
 
 @dataclass(frozen=True, slots=True)
 class Event:
+    id: UUID
+    correlation_id: UUID
     owner_id: UUID
     sequence: int
     change: Change

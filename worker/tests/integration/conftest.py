@@ -31,5 +31,7 @@ async def system(services: Services, tmp_path: Path, monkeypatch: pytest.MonkeyP
     ):
         database = await connect(worker_database)
         await queues.empty()
-        yield System(services, queues, database, database_link, rabbitmq_link, tmp_path)
+        system = System(services, queues, database, database_link, rabbitmq_link, tmp_path)
+        system.reports.mkdir()
+        yield system
         await database.close()

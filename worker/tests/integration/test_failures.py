@@ -16,7 +16,7 @@ from taskflow_worker.infrastructure import event_consumer, postgres_copy_store, 
 MORE_THAN_THE_THREE_ATTEMPTS = 4
 NO_DATABASE = "the database is not available"
 NO_RABBITMQ = "RabbitMQ is not available"
-NOT_SAVED = "could not save the event: it will be tried again"
+NOT_APPLIED = "could not apply the event: it will be tried again"
 LONGEST_FIRST_WAIT_MS = 200
 
 type Link = Callable[[System], NetworkLink]
@@ -90,9 +90,9 @@ async def test_an_event_that_cannot_be_saved_is_named(system: System, caplog: py
             await system.queues.publish(blocked)
             await system.is_blocked()
             system.database_link.cut()
-            await is_reported(caplog, NOT_SAVED)
+            await is_reported(caplog, NOT_APPLIED)
 
-    [report] = reports(caplog, NOT_SAVED)
+    [report] = reports(caplog, NOT_APPLIED)
     assert (str(report["eventId"]), report["sequence"]) == (blocked["id"], 2)
     assert str(report["reason"]).startswith("CopyStoreUnavailableError from ")
 
@@ -104,10 +104,10 @@ async def test_a_row_that_stays_locked_only_holds_the_worker_for_a_while(
         owner_id = await system.someone_with_a_task()
         async with system.holding(owner_id):
             await system.queues.publish(task_event(owner_id, 2, a_task("B")))
-            await is_reported(caplog, NOT_SAVED)
+            await is_reported(caplog, NOT_APPLIED)
         await system.reaches(owner_id, 2)
 
-    assert "LockNotAvailableError" in str(reports(caplog, NOT_SAVED)[0]["reason"])
+    assert "LockNotAvailableError" in str(reports(caplog, NOT_APPLIED)[0]["reason"])
 
 
 async def test_a_database_that_refuses_every_change_is_tried_less_and_less(

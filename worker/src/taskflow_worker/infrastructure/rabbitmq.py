@@ -29,7 +29,8 @@ async def open_channel(settings: RabbitMqSettings, connection_name: str) -> Asyn
     try:
         with rabbitmq_failures():
             async with asyncio.timeout(_CONNECT_SECONDS):
-                channel = await connection.channel(publisher_confirms=False)
+                # Solo cambia algo para quien publica: sin confirmación, o sin una cola que lo reciba, es un error.
+                channel = await connection.channel(publisher_confirms=True, on_return_raises=True)
         yield channel
     finally:
         await _close(connection)

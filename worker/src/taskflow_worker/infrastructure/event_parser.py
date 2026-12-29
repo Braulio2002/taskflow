@@ -5,7 +5,16 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 from pydantic.alias_generators import to_camel
 
-from taskflow_worker.domain.event import AccountDeleted, Change, Event, TaskDeleted, TaskSaved, UnknownChange
+from taskflow_worker.domain.event import (
+    AccountDeleted,
+    Change,
+    Event,
+    ReportRequested,
+    SnapshotPart,
+    TaskDeleted,
+    TaskSaved,
+    UnknownChange,
+)
 from taskflow_worker.domain.task_copy import InconsistentCompletionError, TaskCopy, TaskStatus
 from taskflow_worker.infrastructure.validation_problems import validation_problems
 
@@ -20,9 +29,7 @@ class MalformedEventError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class ReceivedEvent:
-    id: UUID
     type: str
-    correlation_id: UUID
     event: Event
 
 
@@ -50,6 +57,9 @@ class _Task(_Model):
     created_at: AwareDatetime
     completed_at: AwareDatetime | None
 
+    def to_copy(self) -> TaskCopy:
+        return TaskCopy(self.id, self.title, self.status, self.created_at, self.completed_at)
+
 
 class _TaskSavedData(_Model):
     task: _Task
@@ -59,12 +69,20 @@ class _TaskDeletedData(_Model):
     task_id: UUID
 
 
-class _TaskSavedBody(_Model):
-    data: _TaskSavedData
+class _SnapshotSentData(_Model):
+    part: Annotated[int, Field(ge=1)]
+    parts: Annotated[int, Field(ge=1)]
+    tasks: Annotated[list[_Task], Field(max_length=500)]
 
 
-class _TaskDeletedBody(_Model):
-    data: _TaskDeletedData
+class _ReportRequestedData(_Model):
+    report_id: UUID
+    time_zone: Annotated[str, Field(min_length=1, max_length=64)]
+    expires_at: AwareDatetime
+
+
+class _Body[Data: _Model](_Model):
+    data: Data
 
 
 def parse_event(body: bytes) -> ReceivedEvent:
@@ -75,19 +93,30 @@ def parse_event(body: bytes) -> ReceivedEvent:
         # Sin la excepción original, que lleva dentro el cuerpo del mensaje.
         raise MalformedEventError(validation_problems(error)) from None
     except InconsistentCompletionError:
-        raise MalformedEventError(["data.task.completedAt: does not match the status"]) from None
-    event = Event(envelope.owner_id, envelope.sequence, change)
-    return ReceivedEvent(envelope.id, envelope.type, envelope.correlation_id, event)
+        raise MalformedEventError(["completedAt: does not match the status"]) from None
+    event = Event(
+        id=envelope.id,
+        correlation_id=envelope.correlation_id,
+        owner_id=envelope.owner_id,
+        sequence=envelope.sequence,
+        change=change,
+    )
+    return ReceivedEvent(envelope.type, event)
 
 
 def _parse_change(event_type: str, body: bytes) -> Change:
     match event_type:
         case "task.created" | "task.edited" | "task.status-changed":
-            task = _TaskSavedBody.model_validate_json(body).data.task
-            return TaskSaved(TaskCopy(task.id, task.title, task.status, task.created_at, task.completed_at))
+            return TaskSaved(_Body[_TaskSavedData].model_validate_json(body).data.task.to_copy())
         case "task.deleted":
-            return TaskDeleted(_TaskDeletedBody.model_validate_json(body).data.task_id)
+            return TaskDeleted(_Body[_TaskDeletedData].model_validate_json(body).data.task_id)
         case "account.deleted":
             return AccountDeleted()
+        case "snapshot.sent":
+            snapshot = _Body[_SnapshotSentData].model_validate_json(body).data
+            return SnapshotPart(snapshot.part, snapshot.parts, tuple(task.to_copy() for task in snapshot.tasks))
+        case "report.requested":
+            request = _Body[_ReportRequestedData].model_validate_json(body).data
+            return ReportRequested(request.report_id, request.time_zone, request.expires_at)
         case _:
             return UnknownChange()

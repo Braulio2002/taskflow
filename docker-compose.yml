@@ -156,8 +156,13 @@ services:
       TASKFLOW_PUBLIC_URL: ${TASKFLOW_PUBLIC_URL:-http://localhost:${TASKFLOW_PORT:-8080}}
       TASKFLOW_LOG_LEVEL: ${TASKFLOW_LOG_LEVEL:-info}
       TASKFLOW_REQUESTS_PER_MINUTE: ${TASKFLOW_REQUESTS_PER_MINUTE:-600}
+      TASKFLOW_TASKS_PER_PERSON: ${TASKFLOW_TASKS_PER_PERSON:-20000}
+      TASKFLOW_REPORTS_PER_HOUR: ${TASKFLOW_REPORTS_PER_HOUR:-30}
+    # El grupo de la carpeta de reportes: el worker escribe y la API solo lee (ADR 0005).
+    group_add: ["2000"]
     volumes:
       - secrets_api:/run/secrets:ro
+      - reports_data:/reports:ro
     tmpfs: [/tmp]
     networks: [app, data]
     depends_on:
@@ -187,6 +192,7 @@ services:
       TASKFLOW_LOG_LEVEL: ${TASKFLOW_LOG_LEVEL:-info}
     volumes:
       - secrets_worker:/run/secrets:ro
+      - reports_data:/reports
     tmpfs: [/tmp]
     # No atiende a nadie: solo entra a su base y a la cola.
     networks: [data]
