@@ -55,7 +55,7 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 | NFR-02 | Escritura | p95 < 300 ms en la misma carga | k6 |
 | NFR-03 | Reporte | p95 < 5 s desde pedirlo hasta verlo | k6 |
 | NFR-04 | Diferencia entre la copia y la API | 0 tareas, como máximo 30 s después de que vuelva una cola caída por 60 s | Prueba de fallos |
-| NFR-05 | Carga inicial de la web | < 150 kB de JavaScript comprimido, LCP < 2.5 s, CLS < 0.1 | size-limit y Lighthouse |
+| NFR-05 | Carga inicial de la web | < 150 kB de JavaScript comprimido, LCP < 2.5 s, CLS < 0.1 | size-limit y Lighthouse, en móvil. CI repite la carga con la red lenta aplicada de verdad, con un tope de 4 s para que no empeore |
 | NFR-06 | Accesibilidad | WCAG 2.2 AA | axe y recorrido con teclado |
 | NFR-07 | Primer arranque en un equipo limpio | Menos de 5 minutos y menos de 2 GB de memoria, en Intel y en ARM | CI, sin caché |
 | NFR-08 | Aislamiento entre servicios | Cada uno lee solo sus claves y entra solo a su base y a sus colas | `tests/infrastructure/check.sh` |
