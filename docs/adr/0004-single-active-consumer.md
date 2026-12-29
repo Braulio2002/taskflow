@@ -1,0 +1,44 @@
+# ADR 0004: Un consumidor activo en la cola de eventos
+
+**Estado:** aceptada · **Fecha:** 28/12/2026 · **Responsable:** Braulio · **Revisión:** 30/06/2027
+
+## Contexto
+
+Los cambios de una persona deben aplicarse en orden. Con dos workers leyendo la misma cola, el cambio 8 puede terminar antes que el 7.
+
+## Opciones
+
+| Opción | A favor | En contra |
+|---|---|---|
+| Varios consumidores a la vez | Más velocidad | Pierde el orden y obliga a pedir copias completas a cada rato |
+| Una cola por grupo de personas | Orden y velocidad | Más colas y más reglas, sin una carga que lo pida |
+| **Un consumidor activo y otros de relevo** | Orden simple. Si cae uno, RabbitMQ activa al siguiente | La velocidad tiene un techo |
+
+## Decisión
+
+`x-single-active-consumer` en `worker.events` y un mensaje a la vez. La cola de resultados no lo lleva: puede haber dos avisos de un mismo reporte, pero cada uno trae el número de su pedido y la API ignora el atrasado ([ADR 0003](0003-numbered-task-copy.md)).
+
+**El consumidor activo da el orden; la base da la seguridad.** RabbitMQ decide a quién entrega, pero no detiene a un worker que quedó congelado. Por eso cada mensaje abre una transacción que bloquea la fila de la persona y vuelve a mirar el número antes de escribir. Si despierta el worker anterior, encuentra el número ya aplicado y no hace nada.
+
+### Qué pasa cuando algo falla
+
+| Fallo | Qué hace el worker | ¿Gasta un intento? |
+|---|---|---|
+| PostgreSQL no responde | Devuelve el mensaje con `basic.nack` antes de cerrar el canal, deja de consumir y espera a que vuelva | No |
+| El worker muere o pierde la conexión con un mensaje en la mano | Nada: RabbitMQ lo devuelve solo | Sí. Al tercero va a la cola de muertos, y el hueco se corrige con la copia completa |
+| El mensaje no se puede procesar | Espera un momento y lo devuelve con `basic.reject` | Sí. Al tercero va a la cola de muertos |
+| El mensaje está mal formado | Va directo a la cola de muertos | No aplica |
+
+La diferencia entre `nack` y `reject` existe desde RabbitMQ 4.3. Antes, los dos gastaban intentos y una caída larga de la base mandaba mensajes sanos a la cola de muertos. Por eso la versión de la imagen está fijada.
+
+No se usa la espera entre reintentos de RabbitMQ (`delayed-retry`): dejaría pasar el mensaje siguiente y crearía un hueco.
+
+## Consecuencias
+
+- Agregar workers da respaldo, no velocidad.
+- El techo es lo que procesa un worker. Si algún día queda corto, el paso siguiente es repartir a las personas en varias colas, y eso no cambia los eventos ni el cálculo.
+- Una sola cola significa que un mensaje que se reintenta hace esperar a todos. Por eso son tres intentos y cada consulta del worker tiene 5 segundos.
+- Las colas son `quorum` aunque hay un solo nodo, así que aquí no replican. Se usan por el límite de intentos y por el envío seguro a la cola de muertos, y la misma definición sirve con tres nodos.
+- Los límites van en políticas y no como argumentos de la cola. Los argumentos no se pueden cambiar después, y una política sí.
+
+**Evidencia:** `tests/infrastructure/rabbitmq.sh` comprueba el consumidor activo único y los límites de las cuatro colas. Pendiente: la prueba con dos workers, en la fase 2, y la medición de NFR-03, en la fase 4.
