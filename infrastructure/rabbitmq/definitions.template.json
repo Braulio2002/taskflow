@@ -1,0 +1,181 @@
+{
+  "users": [
+    {
+      "name": "taskflow_api",
+      "password_hash": "${API_HASH}",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "taskflow_worker",
+      "password_hash": "${WORKER_HASH}",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    }
+  ],
+  "vhosts": [{ "name": "taskflow" }],
+  "permissions": [
+    {
+      "user": "taskflow_api",
+      "vhost": "taskflow",
+      "configure": "^$",
+      "write": "^taskflow\\.events$",
+      "read": "^api\\.results$"
+    },
+    {
+      "user": "taskflow_worker",
+      "vhost": "taskflow",
+      "configure": "^$",
+      "write": "^taskflow\\.results$",
+      "read": "^worker\\.events$"
+    }
+  ],
+  "topic_permissions": [],
+  "parameters": [],
+  "global_parameters": [],
+  "policies": [
+    {
+      "vhost": "taskflow",
+      "name": "worker-events",
+      "pattern": "^worker\\.events$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "delivery-limit": 2,
+        "max-length-bytes": 67108864,
+        "overflow": "reject-publish",
+        "dead-letter-exchange": "taskflow.dead",
+        "dead-letter-routing-key": "worker.events",
+        "dead-letter-strategy": "at-least-once"
+      }
+    },
+    {
+      "vhost": "taskflow",
+      "name": "api-results",
+      "pattern": "^api\\.results$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "delivery-limit": 2,
+        "max-length-bytes": 67108864,
+        "overflow": "reject-publish",
+        "dead-letter-exchange": "taskflow.dead",
+        "dead-letter-routing-key": "api.results",
+        "dead-letter-strategy": "at-least-once"
+      }
+    },
+    {
+      "vhost": "taskflow",
+      "name": "dead-letters",
+      "pattern": "\\.dead$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "message-ttl": 604800000,
+        "max-length-bytes": 67108864
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "taskflow.events",
+      "vhost": "taskflow",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "taskflow.results",
+      "vhost": "taskflow",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "taskflow.dead",
+      "vhost": "taskflow",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": true,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "worker.events",
+      "vhost": "taskflow",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-single-active-consumer": true
+      }
+    },
+    {
+      "name": "api.results",
+      "vhost": "taskflow",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "worker.events.dead",
+      "vhost": "taskflow",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "api.results.dead",
+      "vhost": "taskflow",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "taskflow.events",
+      "vhost": "taskflow",
+      "destination": "worker.events",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "taskflow.results",
+      "vhost": "taskflow",
+      "destination": "api.results",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "taskflow.dead",
+      "vhost": "taskflow",
+      "destination": "worker.events.dead",
+      "destination_type": "queue",
+      "routing_key": "worker.events",
+      "arguments": {}
+    },
+    {
+      "source": "taskflow.dead",
+      "vhost": "taskflow",
+      "destination": "api.results.dead",
+      "destination_type": "queue",
+      "routing_key": "api.results",
+      "arguments": {}
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+name: taskflow
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  # Crea las claves la primera vez y le da a cada servicio solo las suyas.
+  secrets:
+    container_name: taskflow-secrets
+    image: taskflow-tools
+    build:
+      context: .
+      dockerfile: infrastructure/tools/Dockerfile
+    <<: *hardened
+    user: "0:0"
+    # FSETID conserva el bit de grupo heredado (2750) en la carpeta de reportes.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, FSETID]
+    command: ["/tools/generate-secrets.sh"]
+    network_mode: none
+    restart: "no"
+    mem_limit: 64m
+    cpus: 0.5
+    volumes:
+      - secrets_originals:/secrets/originals
+      - secrets_postgres:/secrets/postgres
+      - secrets_rabbitmq:/secrets/rabbitmq
+      - secrets_api:/secrets/api
+      - secrets_worker:/secrets/worker
+      - secrets_tools:/secrets/tools
+      - reports_data:/reports
+
+  postgres:
+    container_name: taskflow-postgres
+    image: taskflow-postgres
+    build:
+      context: infrastructure/postgres
+    <<: *hardened
+    user: "70:70"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 512m
+    cpus: 1.0
+    shm_size: 128m
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256 --encoding=UTF8 --locale=C.UTF-8"
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      # Sin esto, pg_stat_statements guarda las contraseñas de los ALTER ROLE.
+      - -c
+      - pg_stat_statements.track_utility=off
+      - -c
+      - log_min_duration_statement=500
+      # Los registros no llevan correos ni títulos: ni en los parámetros ni en el detalle de un error.
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_error_verbosity=terse
+      - -c
+      - timezone=UTC
+    volumes:
+      # Desde PostgreSQL 18 el volumen va aquí y no en /var/lib/postgresql/data.
+      - postgres_data:/var/lib/postgresql
+      - secrets_postgres:/run/secrets:ro
+    tmpfs:
+      - /tmp
+      - /run/postgresql:uid=70,gid=70
+    networks: [data]
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+    healthcheck:
+      # Por TCP: el servidor temporal del primer arranque solo escucha en un socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+  rabbitmq:
+    container_name: taskflow-rabbitmq
+    image: taskflow-rabbitmq
+    build:
+      context: infrastructure/rabbitmq
+    <<: *hardened
+    user: "100:101"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      # Los datos quedan bajo este nombre: si cambia, RabbitMQ arranca vacío.
+      # Con "localhost", además, la administración del nodo no sale del contenedor.
+      RABBITMQ_NODENAME: rabbit@localhost
+      ERL_EPMD_ADDRESS: 127.0.0.1
+      # Erlang crea hilos según los núcleos del equipo y no según "cpus". Con muchos pasaría de "pids_limit".
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
+      RABBITMQ_CTL_ERL_ARGS: "+S 1:1"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - secrets_rabbitmq:/run/secrets:ro
+    tmpfs:
+      - /tmp
+      - /var/log/rabbitmq:uid=100,gid=101
+    networks: [data]
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+    healthcheck:
+      # RabbitMQ abre este puerto cuando ya cargó los usuarios y las colas.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "5672"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 40s
+
+  migrations:
+    container_name: taskflow-migrations
+    # Usa la imagen que construye "secrets". Si los dos la construyeran a la vez, Docker podría fallar.
+    image: taskflow-tools
+    pull_policy: never
+    <<: *hardened
+    command: ["/tools/migrate.sh"]
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.5
+    volumes:
+      - secrets_tools:/run/secrets:ro
+    tmpfs: [/tmp]
+    networks: [data]
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+      # "restart" hace que "docker compose restart" también espere a la base.
+      postgres: { condition: service_healthy, restart: true }
+
+networks:
+  # Sin salida a internet y sin puertos publicados.
+  data:
+    internal: true
+
+volumes:
+  secrets_originals:
+  secrets_postgres:
+  secrets_rabbitmq:
+  secrets_api:
+  secrets_worker:
+  secrets_tools:
+  postgres_data:
+  rabbitmq_data:
+  reports_data:
