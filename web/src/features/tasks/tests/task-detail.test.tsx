@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { announced } from '../../../tests/announced.ts';
 import { api, holdAnswer, problem } from '../../../tests/api.ts';
 import { showOnDesktop, showOnPhone } from '../../../tests/browser.ts';
-import { NOW, serveTasks, storedTask, TASK, taskId, TASKS } from '../../../tests/tasks-api.ts';
+import { NOW, serveTasks, storedTask, SUMMARY, summaryOf, TASK, taskId, TASKS } from '../../../tests/tasks-api.ts';
 import { findDetail, findGroup, listedTitles, openTasks } from './support/open-tasks.tsx';
 
 const inProgress = storedTask(1, 'in_progress', { title: 'Preparar la demo', description: 'Con datos\nde ejemplo' });
@@ -86,6 +86,20 @@ describe('FR-07 the numbers next to the list', () => {
 
     expect(detail.queryByText('Tu promedio')).not.toBeInTheDocument();
     expect(detail.getByText('0 de 1 completadas')).toBeVisible();
+  });
+
+  test.each([
+    [0, 0],
+    [1, 1],
+  ])('FR-14 with %i of 300 completed its ring has %i arcs', async (count, arcs) => {
+    serveTasks([pending]);
+    api.use(http.get(SUMMARY, () => HttpResponse.json({ ...summaryOf([pending]), total: 300, completed: count })));
+    openTasks();
+
+    const detail = await findDetail('Comprar pan');
+
+    const summary = detail.getByText(`${count} de 300 completadas`).closest('.completed-summary');
+    expect(summary?.querySelectorAll('.ring__arc')).toHaveLength(arcs);
   });
 });
 

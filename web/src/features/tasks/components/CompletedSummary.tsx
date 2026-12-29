@@ -3,17 +3,16 @@ import { Link } from 'react-router';
 import { Ring } from '../../../shared/components/ui/index.ts';
 import { REPORT_PATH, useReportRequest } from '../../reports/index.ts';
 import { tasksTexts } from '../constants/tasks.texts.ts';
-import { progressPercent } from '../model/task-time.ts';
 import type { TaskSummary } from '../types/task.ts';
 import './CompletedSummary.css';
 
 /** Cuántas tareas se completaron, de todas las que hay, y cómo pedir el reporte que lo cuenta mejor. */
 export function CompletedSummary({ summary: { total, counts } }: { readonly summary: TaskSummary }) {
   const { start } = useReportRequest();
-  const arcs = [{ tone: 'blue', value: progressPercent(counts.completed, total) }] as const;
+  const arcs = [{ tone: 'blue', value: counts.completed }] as const;
   return (
     <div className="completed-summary">
-      <Ring arcs={arcs} total={100} size={58} thickness={8} />
+      <Ring arcs={arcs} total={total} size={58} thickness={8} />
       <div className="completed-summary__lines">
         <p className="completed-summary__text">{tasksTexts.progress(counts.completed, total)}</p>
         {/* Se pide al salir: al llegar a su página ya está en marcha. */}

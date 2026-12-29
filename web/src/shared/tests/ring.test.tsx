@@ -46,3 +46,23 @@ test('FR-14 a part that is almost nothing does not go backwards', () => {
 
   expect(small?.length).toBe(0);
 });
+
+test('FR-14 with nothing counted there is only the track', () => {
+  const { container } = render(<Ring arcs={[{ tone: 'blue', value: 0 }]} total={1} size={58} thickness={8} />);
+
+  expect(container.querySelector('.ring__track')).not.toBeNull();
+  expect(container.querySelector('.ring__arc')).toBeNull();
+});
+
+test('FR-14 a part with nothing does not separate the ring', () => {
+  const arcs = draw(
+    [
+      { tone: 'blue', value: 4 },
+      { tone: 'track', value: 0 },
+    ],
+    4,
+  );
+
+  expect(arcs).toHaveLength(1);
+  expect(arcs[0]?.length).toBeCloseTo(TURN);
+});

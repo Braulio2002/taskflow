@@ -16,7 +16,7 @@ const PARTS = [
 /** FR-14: cuántas tareas hay de cada estado y cuánto se tarda en promedio. */
 export function ReportOverview({ result }: { readonly result: ReportResult }) {
   const { total, completed, averageMs } = result;
-  const arcs = PARTS.map(({ count, tone }) => ({ tone, value: result[count] })).filter(({ value }) => value > 0);
+  const arcs = PARTS.map(({ count, tone }) => ({ tone, value: result[count] }));
 
   return (
     <section className="report-overview" aria-label={texts.title}>
