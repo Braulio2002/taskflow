@@ -6,6 +6,8 @@
   }
 
   .report:has(.pane--side) {
+    --pane-widest: 872px;
+
     grid-template-columns: minmax(0, 1fr) 316px;
   }
 
@@ -15,7 +17,7 @@
     }
   }
 
-  /* Una sola hoja blanca bajo los cubos, con el reporte y debajo sus pasos. */
+  /* Una sola hoja blanca bajo el encabezado, con el reporte y debajo sus pasos. */
   @media (width <= 860px) {
     .report {
       display: flex;

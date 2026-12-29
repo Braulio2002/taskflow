@@ -23,17 +23,19 @@ ol {
 }
 
 html {
+  --screen-width: 100vw;
+  --screen-height: 100dvh;
+
   color-scheme: light;
 }
 
 body {
   display: flow-root;
-  min-height: 100vh;
   font-family: 'Instrument Sans Variable', system-ui, sans-serif;
   font-size: 0.96875rem;
   line-height: 1.4;
   color: var(--ink);
-  background: var(--blue-deep) url('../assets/blue-waves.webp') center / cover fixed;
+  background: var(--sky);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -114,7 +116,28 @@ noscript {
 @media (width <= 860px) {
   body {
     font-size: 1rem;
-    background-position: top center;
-    background-size: 1100px auto;
+  }
+}
+
+/* Solo una computadora tiene los cubos de fondo, y solo ella descarga su imagen. */
+@media (width > 860px) {
+  body {
+    min-height: var(--screen-height);
+    background: var(--blue-deep) url('../assets/blue-waves.webp') center / cover fixed;
+  }
+
+  /*
+   * En un monitor grande todo crece a la vez, y `zoom` agranda también lo que mide la pantalla: por eso se divide. No
+   * pasa de 2,1 para que, al ampliar la página, los títulos aún lleguen al doble (WCAG 1.4.4). El navegador que todavía
+   * no divide una longitud entre otra muestra el tamaño normal.
+   */
+  @supports (zoom: calc(100vw / 1720px)) {
+    html {
+      --scale: clamp(1, min(100vw / 1720px, 100dvh / 880px), 2.1);
+      --screen-width: calc(100vw / var(--scale));
+      --screen-height: calc(100dvh / var(--scale));
+
+      zoom: var(--scale);
+    }
   }
 }

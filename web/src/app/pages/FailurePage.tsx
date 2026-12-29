@@ -58,7 +58,7 @@ export function FailurePage() {
 /** Lo mismo, cuando ni siquiera se pudo mostrar la ventana con el menú. */
 export function RootFailurePage() {
   return (
-    <WindowFrame>
+    <WindowFrame layout="message">
       <FailurePage />
     </WindowFrame>
   );

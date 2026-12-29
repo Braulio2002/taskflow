@@ -120,11 +120,12 @@
       min-height: 0;
       padding: 0;
       border-radius: 50%;
-      box-shadow: 0 0 0 3px var(--surface);
+      box-shadow:
+        0 0 0 3px var(--surface),
+        0 0 0 4px var(--track);
     }
 
     .account__button:focus-visible {
-      outline-color: var(--surface);
       outline-offset: 5px;
     }
 

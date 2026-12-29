@@ -18,4 +18,15 @@
     font-weight: 600;
     word-spacing: 0.08em;
   }
+
+  /* En una laptop baja todo va más junto, para que los botones entren sin desplazarse. */
+  @media (width > 860px) and (height <= 740px) {
+    .task-facts {
+      margin-block: 10px 12px;
+    }
+
+    .task-facts__item {
+      padding-block: 4px;
+    }
+  }
 }

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expectAccessible, overflowOf, spillOf } from './support/accessibility.ts';
 import { generateReport, showReport } from './support/reports.ts';
 import { registerWithTasks } from './support/tasks.ts';
-import { expect, newPerson, register, test } from './support/test.ts';
+import { expect, holdAnswer, newPerson, register, test } from './support/test.ts';
 
 const TASKS = [{ title: 'Pagar la luz', status: 'completed' }, { title: 'Enviar la factura' }] as const;
 
@@ -52,12 +52,9 @@ test.describe('when the API does not answer', () => {
 
   test('NFR-06 waiting and failing have no accessibility problems', async ({ page }) => {
     await register(page, newPerson());
-    let canAnswer = (): void => undefined;
-    const isTimeToAnswer = new Promise<void>((resolve) => {
-      canAnswer = resolve;
-    });
+    const { untilReleased, release } = holdAnswer();
     await page.route('**/api/v1/reports?*', async (route) => {
-      await isTimeToAnswer;
+      await untilReleased;
       await route.abort();
     });
 
@@ -65,7 +62,7 @@ test.describe('when the API does not answer', () => {
     await expect(page.getByText('Cargando tu reporte')).toBeAttached();
     await expectAccessible(page);
 
-    canAnswer();
+    release();
     await expect(page.getByRole('heading', { name: 'No se pudo abrir tu reporte' })).toBeVisible();
     await expectAccessible(page);
   });

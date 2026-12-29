@@ -14,18 +14,19 @@
   .tasks:has(.pane--side) {
     --bar-center: calc(50% - 52px);
     --bar-width: min(628px, 100% - 560px);
+    --pane-widest: 872px;
 
     grid-template-columns: minmax(0, 1fr) 316px;
   }
 
   .tasks:has(.create-bar__box--open) {
-    --bar-cover: 42px;
-    --list-end: 100px;
+    --bar-cover: max(42px, 110px - var(--below));
+    --list-end: calc(var(--bar-cover) + 58px);
   }
 
   .tasks:has(.create-bar__box--failed) {
-    --bar-cover: 62px;
-    --list-end: 140px;
+    --bar-cover: max(62px, 148px - var(--below));
+    --list-end: calc(var(--bar-cover) + 78px);
   }
 
   .tasks .pane--side {
@@ -60,7 +61,7 @@
     }
   }
 
-  /* Una hoja blanca bajo los cubos, con la barra al final. */
+  /* Una hoja blanca bajo el encabezado, con la barra al final. */
   @media (width <= 860px) {
     .tasks {
       display: flex;

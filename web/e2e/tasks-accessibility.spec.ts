@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expectAccessible, overflowOf, spillOf } from './support/accessibility.ts';
-import { registerWithTasks, writeTask } from './support/tasks.ts';
-import { expect, newPerson, register, test } from './support/test.ts';
+import { LONGEST_TITLE, registerWithTasks, writeTask } from './support/tasks.ts';
+import { expect, holdAnswer, newPerson, register, test } from './support/test.ts';
 
 const TASKS = [
   { title: 'Pagar la luz', status: 'completed' },
@@ -63,12 +63,9 @@ test.describe('when the API does not answer', () => {
   test('NFR-06 waiting and failing have no accessibility problems', async ({ page }) => {
     await registerWithTasks(page, TASKS);
     await expect(page.getByRole('heading', { name: 'En curso 1' })).toBeVisible();
-    let canAnswer = (): void => undefined;
-    const isTimeToAnswer = new Promise<void>((resolve) => {
-      canAnswer = resolve;
-    });
+    const { untilReleased, release } = holdAnswer();
     await page.route('**/api/v1/tasks**', async (route) => {
-      await isTimeToAnswer;
+      await untilReleased;
       await route.abort();
     });
 
@@ -76,7 +73,7 @@ test.describe('when the API does not answer', () => {
     await expect(page.getByText('Cargando tus tareas')).toBeAttached();
     await expectAccessible(page);
 
-    canAnswer();
+    release();
     await expect(page.getByRole('heading', { name: 'No se pudieron cargar tus tareas' })).toBeVisible();
     await expectAccessible(page);
   });
@@ -99,7 +96,16 @@ test('NFR-06 the tasks fit in 320 pixels, which is also a 400 % zoom', async ({ 
   expect(await overflowOf(page)).toBe(0);
 });
 
-const LONGEST_TITLE = 'Preparar la demo de los jueves '.repeat(4).slice(0, 119).concat('.');
+test('NFR-06 the search box fits in 320 pixels', async ({ page }) => {
+  await registerWithTasks(page, TASKS);
+  await page.setViewportSize({ width: 320, height: 480 });
+
+  await page.getByRole('button', { name: 'Buscar una tarea' }).click();
+
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  expect(await overflowOf(page)).toBe(0);
+});
+
 const PASTED_ADDRESS = `https://intranet.example.com/${'reporte-de-noviembre-'.repeat(4)}`;
 
 for (const { what, title, width } of [

@@ -20,6 +20,14 @@ export const spillOf = async (locator: Locator): Promise<number> =>
     return Math.ceil(Math.max(0, ...boxes.flatMap((box) => [left - box.left, box.right - right])));
   });
 
-/** Cuánto se sale el contenido por los lados. */
+/** Cuánto se sale el contenido por los lados, también dentro de la ventana y de lo que lo recorta o lo desplaza. */
 export const overflowOf = async (page: Page): Promise<number> =>
-  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  page.evaluate(() => {
+    const holders = [...document.querySelectorAll('*')].filter(
+      (element) => element.matches('.window') || ['auto', 'clip'].includes(getComputedStyle(element).overflowX),
+    );
+    return Math.max(
+      document.documentElement.scrollWidth - window.innerWidth,
+      ...holders.map(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth),
+    );
+  });

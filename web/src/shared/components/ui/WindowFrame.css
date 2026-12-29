@@ -1,15 +1,22 @@
 @layer components {
+  /* Arriba queda lugar para el aviso, y abajo para la barra de escribir. En una pantalla baja se achica la ventana. */
   .frame {
-    --height: clamp(560px, 100dvh - 140px, 860px);
+    --room: max(var(--screen-height), 300px); /* con menos, la página se desplaza: el menú no entraría */
+    --height: clamp(min(560px, var(--room) - 76px), var(--room) - 140px, 860px);
+    --free: calc(var(--room) - var(--height));
+    --above: max(min(44px, var(--free) - 48px), (var(--free) - 64px) / 2);
+    --below: calc(var(--free) - var(--above));
+    --pane-widest: 1400px; /* el ancho de una zona en la ventana más ancha: cada reparto en columnas dice el suyo */
 
     position: relative;
-    width: clamp(min(100vw - 48px, 1080px), 100vw - 224px, 1400px);
+    width: clamp(min(var(--screen-width) - 48px, 1080px), var(--screen-width) - 224px, 1400px);
     height: var(--height);
-    margin: max(44px, (100dvh - var(--height) - 64px) / 2) auto 64px;
+    margin: var(--above) auto min(64px, var(--below));
   }
 
   .window {
     display: grid;
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
     overflow: hidden;
     border-radius: var(--radius-window);
@@ -37,8 +44,8 @@
       box-shadow: none;
     }
 
-    /* Las otras ponen su propia hoja blanca. Esta no tiene nada más, y su texto quedaría sobre los cubos. */
-    .window:not(.window--app, .window--access) .pane {
+    /* Un mensaje solo, sin menú ni nada más. */
+    body:has(.window--message) {
       background: var(--surface);
     }
 

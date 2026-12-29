@@ -13,4 +13,14 @@
       min-height: 46px;
     }
   }
+
+  @media (width > 860px) and (height <= 740px) {
+    .task-actions__others {
+      margin-top: 6px;
+    }
+
+    .task-actions__others > .button {
+      min-height: 34px;
+    }
+  }
 }

@@ -1,8 +1,8 @@
 @layer components {
-  /* Flota sobre el borde de la ventana. */
+  /* Flota sobre el borde de la ventana, sin salirse de una pantalla baja. */
   .notice {
     position: absolute;
-    top: -32px;
+    top: max(-32px, 4px - var(--above));
     left: 50%;
     z-index: var(--layer-notice);
     display: flex;
@@ -99,8 +99,12 @@
     }
   }
 
+  /* Lo que recibe el foco no queda debajo del aviso, ni siquiera su contorno. */
+  .frame:has(.notice) .pane__scroll {
+    scroll-padding-top: 36px;
+  }
+
   @media (width <= 860px) {
-    /* Lo que recibe el foco no queda debajo del aviso, ni siquiera su contorno. */
     html:has(.notice) {
       scroll-padding-top: 86px;
     }

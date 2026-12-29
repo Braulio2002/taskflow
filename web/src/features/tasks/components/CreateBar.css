@@ -21,13 +21,13 @@
     transform: translateX(-50%);
   }
 
-  /* Al abrirse crece hacia abajo, no sobre la lista. */
+  /* Al abrirse crece hacia abajo, no sobre la lista, hasta donde llega la pantalla. */
   .create-bar__box--open {
-    bottom: -60px;
+    bottom: max(-60px, 8px - var(--below));
   }
 
   .create-bar__box--failed {
-    bottom: -78px;
+    bottom: max(-78px, 8px - var(--below));
     box-shadow:
       0 0 0 2px var(--red),
       var(--drop);
@@ -96,6 +96,11 @@
     font-weight: 400;
     color: var(--ink-soft);
     opacity: 1;
+  }
+
+  /* Con `zoom`, Safari hace este texto más ancho que su campo, y el campo vacío se correría hacia un lado. */
+  .create-bar__description::placeholder {
+    max-width: 100%;
   }
 
   .create-bar__submit {

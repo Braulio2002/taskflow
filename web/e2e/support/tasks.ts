@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { newPerson, register } from './test.ts';
 
+/** El título más largo que se acepta: 120 letras. */
+export const LONGEST_TITLE = 'Preparar la demo de los jueves '.repeat(4).slice(0, 119).concat('.');
+
 interface StoredTask {
   readonly title: string;
   readonly description?: string;

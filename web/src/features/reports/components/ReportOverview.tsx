@@ -27,7 +27,7 @@ export function ReportOverview({ result }: { readonly result: ReportResult }) {
           <span className="visually-hidden"> {texts.ofTheTotal}</span>
         </p>
       </div>
-      <dl>
+      <dl className="report-overview__parts">
         {PARTS.map(({ count, tone }) => (
           <div key={count} className="report-overview__part">
             <dt>

@@ -1,5 +1,5 @@
 import { expectAccessible, overflowOf } from './support/accessibility.ts';
-import { expect, newPerson, register, sendRegistration, test } from './support/test.ts';
+import { expect, holdAnswer, newPerson, register, sendRegistration, test } from './support/test.ts';
 
 test('NFR-06 the access pages have no accessibility problems, with and without errors', async ({ page }) => {
   await page.goto('/sign-in');
@@ -43,7 +43,7 @@ test.describe('when the API does not answer', () => {
     await page.route('**/api/v1/sessions/current/tokens', async (route) => route.abort());
     await page.reload();
     await expect(page.getByRole('heading', { name: 'No se pudo abrir esta página' })).toBeVisible();
-    await expect(page.getByRole('main')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expectAccessible(page);
   });
 });
@@ -71,10 +71,7 @@ test('NFR-06 everything fits in 320 pixels, which is also a 400 % zoom', async (
 });
 
 test('NFR-06 who moves on before the list arrives stays there', { tag: '@keyboard' }, async ({ page }) => {
-  let release = (): void => undefined;
-  const untilReleased = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { untilReleased, release } = holdAnswer();
   await page.route('**/api/v1/tasks**', async (route) => {
     await untilReleased;
     await route.continue();

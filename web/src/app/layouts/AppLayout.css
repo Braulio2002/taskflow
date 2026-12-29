@@ -1,5 +1,7 @@
 @layer pages {
   .window--app {
+    --pane-widest: 1188px;
+
     grid-template-columns: 212px minmax(0, 1fr);
   }
 
@@ -95,6 +97,7 @@
       padding: 0;
       border-radius: 50%;
       background: var(--surface);
+      box-shadow: 0 0 0 1px var(--track);
     }
 
     .sections {
@@ -103,6 +106,7 @@
       padding: 4px;
       border-radius: 99px;
       background: var(--surface);
+      box-shadow: 0 0 0 1px var(--track);
     }
 
     .sections__link {
@@ -123,7 +127,7 @@
       clip-path: none;
     }
 
-    /* La hoja blanca que queda debajo de los cubos. */
+    /* La hoja blanca que queda debajo del encabezado. */
     .window--app .pane {
       border-radius: var(--radius-window) var(--radius-window) 0 0;
       background: var(--surface);

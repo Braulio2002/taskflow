@@ -1,5 +1,8 @@
 @layer components {
-  /* El contenido mide lo mismo con o sin barra de desplazamiento: su ancho sale de la zona completa. */
+  /*
+   * El contenido mide lo mismo con o sin barra de desplazamiento: su ancho sale de la zona completa, `100cqw`. Safari
+   * amplía esa medida dos veces cuando la página crece con `zoom`. Ahí la ventana ya es la más ancha, y ese es el tope.
+   */
   .pane {
     --pane-gutter: 30px;
     --pane-top: 26px;
@@ -12,6 +15,7 @@
   }
 
   .pane--side {
+    --pane-widest: 315px;
     --pane-gutter: 26px;
     --pane-top: 32px;
     --pane-bottom: 26px;
@@ -35,7 +39,7 @@
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
-    width: calc(100cqw - 2 * var(--pane-gutter));
+    width: calc(min(100cqw, var(--pane-widest)) - 2 * var(--pane-gutter));
     margin-inline: auto;
     padding-block: var(--pane-top) var(--pane-bottom);
   }
@@ -65,6 +69,7 @@
 
   @media (width <= 860px) {
     .pane {
+      --pane-widest: 100cqw;
       --pane-gutter: 20px;
       --pane-top: 20px;
       --pane-bottom: 32px;
@@ -83,6 +88,12 @@
 
     .pane__title {
       font-size: 1.6875rem;
+    }
+  }
+
+  @media (width > 860px) and (height <= 740px) {
+    .pane--side {
+      --pane-bottom: 16px;
     }
   }
 

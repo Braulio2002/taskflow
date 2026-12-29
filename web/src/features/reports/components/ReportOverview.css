@@ -1,7 +1,7 @@
 @layer components {
   .report-overview {
     display: grid;
-    grid-template-columns: 164px minmax(150px, 1fr) minmax(0, 208px);
+    grid-template-columns: 164px minmax(0, 200px) 208px;
     gap: 30px;
     align-items: center;
     margin-top: 20px;
@@ -27,6 +27,11 @@
     line-height: 1;
     letter-spacing: -0.04em;
     color: var(--ink);
+  }
+
+  /* No crece más: cada número queda cerca de su nombre. */
+  .report-overview__parts {
+    max-width: 200px;
   }
 
   .report-overview__part {
@@ -104,6 +109,10 @@
   @media (width <= 359px) {
     .report-overview {
       grid-template-columns: 1fr;
+    }
+
+    .report-overview__parts {
+      max-width: none;
     }
   }
 

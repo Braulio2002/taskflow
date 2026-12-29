@@ -37,6 +37,15 @@ export const test = base.extend<Fixtures>({
   ],
 });
 
+/** Retiene una respuesta hasta que la prueba la suelte, para mirar lo que se ve mientras tanto. */
+export function holdAnswer() {
+  let release = (): void => undefined;
+  const untilReleased = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { untilReleased, release };
+}
+
 export async function sendRegistration(page: Page, person: Person): Promise<void> {
   await page.goto('/register');
   await page.getByLabel('Nombre').fill(person.name);
