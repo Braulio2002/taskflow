@@ -1,16 +1,34 @@
 #!/usr/bin/env bash
-# Apaga la API, después PostgreSQL y al final todo. Comprueba qué responde mientras tanto y que los datos siguen ahí.
+# Apaga la API, PostgreSQL, RabbitMQ y el worker, uno tras otro, y al final todo. Comprueba qué responde mientras tanto
+# y que los datos siguen ahí.
 # Uso, con el sistema en marcha: bash tests/infrastructure/restart.sh
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
 ANSWERS=$(mktemp -d)
-# Si se interrumpe a la mitad, la base no puede quedar en pausa: después «up» no sabría levantarla.
-trap 'docker compose unpause postgres > /dev/null 2>&1 || true; rm -rf "$ANSWERS"' EXIT
+# Si se corta a la mitad, nada queda apagado. Primero se quita la pausa y se espera a lo que siga en curso. Después se
+# insiste, porque Docker da por enferma a la base que estuvo en pausa hasta que la vuelve a revisar.
+# shellcheck disable=SC2329 # la llama «trap»
+leave_running() {
+  docker compose unpause postgres > /dev/null 2>&1 || true
+  wait
+  local attempts=0
+  until docker compose up --detach --no-build --no-recreate > /dev/null 2>&1; do
+    if ((++attempts == 10)); then
+      printf 'Quedó algo apagado. Levántalo con: docker compose up --detach\n' >&2
+      break
+    fi
+    sleep 2
+  done
+  rm -rf "$ANSWERS"
+}
+trap leave_running EXIT
 # shellcheck source=tests/infrastructure/expect.sh
 . tests/infrastructure/expect.sh
 # shellcheck source=tests/infrastructure/requests.sh
 . tests/infrastructure/requests.sh
+# shellcheck source=tests/infrastructure/tasks-requests.sh
+. tests/infrastructure/tasks-requests.sh
 
 MARKER="restart-test-$$"
 SESSION=/api/v1/sessions/current/tokens
@@ -75,6 +93,23 @@ expect_equal "FR-18 without its database, the API says so" "503 SERVICE_UNAVAILA
 expect_equal "FR-04 a failure does not take the session away" "" "$(header Set-Cookie)"
 docker compose start postgres
 expect_equal "FR-04 the session goes on when the database is back" "200 " "$(renew_within 30)"
+
+# Primero sin RabbitMQ y después sin el worker: nadie espera, y al volver la copia queda igual.
+sign_up 'Prueba de cola' > /dev/null
+load_person
+create_task 'Con todo en marcha' > /dev/null
+docker compose stop rabbitmq
+task=$(create_task 'Sin RabbitMQ')
+expect_equal "FR-12 without RabbitMQ, people keep working" "200" \
+  "$(as_person PUT "/tasks/$task/status" '{"status":"in_progress"}')"
+docker compose stop worker
+# shellcheck disable=SC2046 # puede haber varias copias, y cada una es un argumento
+expect_equal "the worker stops cleanly, even without RabbitMQ" "0" \
+  "$(docker inspect --format '{{.State.ExitCode}}' $(docker compose ps --all --quiet worker) | sort -u)"
+docker compose start rabbitmq
+create_task 'Sin el worker' > /dev/null
+docker compose start worker
+expect_equal "FR-12 when they are back, the worker has the same tasks as the API" "3 tasks, all equal" "$(copies_match)"
 
 # PostgreSQL crea este número una sola vez, junto con sus datos.
 database_identity() {

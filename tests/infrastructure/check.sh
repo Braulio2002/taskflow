@@ -29,6 +29,8 @@ expect_equal "FR-19 RabbitMQ is ready" "healthy" \
   "$(wait_for taskflow-rabbitmq '{{.State.Health.Status}}' '^healthy$')"
 expect_equal "FR-19 the web is ready, and so is the API behind it" "healthy" \
   "$(wait_for taskflow-web '{{.State.Health.Status}}' '^healthy$')"
+expect_equal "FR-19 the worker is ready" "healthy" \
+  "$(wait_for "$(docker compose ps --quiet worker | head -n 1)" '{{.State.Health.Status}}' '^healthy$')"
 
 # De cada servicio que queda en marcha: su usuario, si su disco es de solo lectura, sus permisos y sus puertos.
 # La API puede tener varias copias. Son iguales, así que cuentan como una.
@@ -39,13 +41,16 @@ running=$(docker compose ps --quiet)
 expect_equal "each service runs without privileges, and only the web has a port" "api 1000:1000 true [ALL]
 postgres 70:70 true [ALL]
 rabbitmq 100:101 true [ALL]
-web 101:101 true [ALL] 127.0.0.1" "$(docker inspect --format "$LIMITS" $running | sed 's/ *$//' | sort -u)"
+web 101:101 true [ALL] 127.0.0.1
+worker 10001:10001 true [ALL]" "$(docker inspect --format "$LIMITS" $running | sed 's/ *$//' | sort -u)"
 
-# Los cuatro grupos son independientes, así que van a la vez.
+# Los cinco grupos son independientes, así que van a la vez.
 bash tests/infrastructure/entrance.sh > "$ANSWERS/entrance" 2>&1 &
 entrance=$!
 bash tests/infrastructure/rabbitmq.sh > "$ANSWERS/rabbitmq" 2>&1 &
 rabbitmq=$!
+bash tests/infrastructure/tasks.sh > "$ANSWERS/tasks" 2>&1 &
+tasks=$!
 # El script entra como un archivo comprimido y no montando la carpeta: así no importan los permisos del clon.
 tar -cf - tests/infrastructure | docker compose run --rm --no-deps -T --workdir /tmp migrations -c '
   tar -xf - && exec sh tests/infrastructure/inside-network.sh' > "$ANSWERS/network" 2> "$ANSWERS/network.log" &
@@ -92,16 +97,17 @@ originals/rabbitmq_worker 64" "$(cat "$ANSWERS/secrets")"
 
 # Cada script termina con la cantidad de comprobaciones que fallaron.
 wait "$rabbitmq" || failures=$((failures + $?))
+wait "$tasks" || failures=$((failures + $?))
 wait "$network" || failures=$((failures + $?))
 wait "$entrance" || failures=$((failures + $?))
-cat "$ANSWERS/rabbitmq" "$ANSWERS/network" "$ANSWERS/entrance"
+cat "$ANSWERS/rabbitmq" "$ANSWERS/tasks" "$ANSWERS/network" "$ANSWERS/entrance"
 
 # Los registros se leen al final: ya incluyen los errores que provocan inside-network.sh y entrance.sh.
 docker compose logs --no-color > "$ANSWERS/logs" 2>&1
 logged() { if grep -q "$1" "$ANSWERS/logs"; then echo yes; else echo no; fi; }
 expect_equal "the provoked errors are in the PostgreSQL log" "yes" "$(logged 'users_email_key')"
 expect_equal "the provoked slow query is in the PostgreSQL log" "yes" "$(logged 'duration: .*pg_sleep')"
-expect_equal "no log has emails, passwords, searches or hashes" "no" "$(logged 'private-marker')"
+expect_equal "no log has emails, passwords, titles, searches or hashes" "no" "$(logged 'private-marker')"
 
 if ((failures > 0)); then
   cat "$ANSWERS/secrets.log" "$ANSWERS/network.log"

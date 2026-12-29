@@ -111,11 +111,11 @@ jobs:
         with:
           persist-credentials: false
       # Como en un equipo con permisos cerrados (umask 077): el arranque no debe depender de eso.
-      - run: chmod -R go-rwx api web database infrastructure tests
+      - run: chmod -R go-rwx api worker web contracts database infrastructure tests
       - run: docker compose up --build --detach
       - run: bash tests/infrastructure/check.sh
-      # Con dos copias de la API, para que nada dependa de que sea una sola.
-      - run: docker compose up --detach --wait --scale api=2 api web
+      # Con dos copias de la API y del worker, para que nada dependa de que sea una sola.
+      - run: docker compose up --detach --wait --scale api=2 --scale worker=2 api worker web
       - run: bash tests/infrastructure/restart.sh
       # El recorrido de una persona, en Chrome, Firefox, Safari y un teléfono. El resultado no depende del procesador.
       - if: matrix.runner == 'ubuntu-24.04'

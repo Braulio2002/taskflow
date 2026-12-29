@@ -171,6 +171,52 @@ services:
       start_period: 30s
       start_interval: 1s
 
+  # Sin container_name, como la API: con --scale worker=2, uno recibe los eventos y el otro queda de reserva (ADR 0004).
+  worker: &worker
+    image: taskflow-worker
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    <<: *hardened
+    user: "10001:10001"
+    restart: unless-stopped
+    stop_grace_period: 20s
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      TASKFLOW_LOG_LEVEL: ${TASKFLOW_LOG_LEVEL:-info}
+    volumes:
+      - secrets_worker:/run/secrets:ro
+    tmpfs: [/tmp]
+    # No atiende a nadie: solo entra a su base y a la cola.
+    networks: [data]
+    depends_on:
+      migrations: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy, restart: true }
+    healthcheck:
+      test: ["CMD", "python", "-m", "taskflow_worker.healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # Muestra los mensajes que nadie pudo procesar, sin sacarlos de su cola: docker compose run --rm dead-letters
+  dead-letters:
+    <<: *worker
+    container_name: taskflow-dead-letters
+    profiles: [tasks]
+    pull_policy: never
+    command: ["python", "-m", "taskflow_worker.dead_letters"]
+    restart: "no"
+    environment:
+      RABBITMQ_USER: taskflow_operator
+    volumes:
+      - secrets_operator:/run/secrets:ro
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+    healthcheck: { disable: true }
+
   # La única puerta de entrada: entrega la web y pasa a la API lo que llega a /api/.
   web:
     container_name: taskflow-web
