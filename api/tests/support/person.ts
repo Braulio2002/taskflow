@@ -15,6 +15,13 @@ export interface TaskView {
   readonly version: number;
 }
 
+/** Lo que responde la API de un reporte. Los demás campos dependen de su estado. */
+export interface ReportView {
+  readonly id: string;
+  readonly status: string;
+  readonly correlationId: string;
+}
+
 /** Una persona con su cuenta recién creada y su token en la mano. */
 export class Person {
   readonly id: string;
@@ -58,5 +65,13 @@ export class Person {
   /** Lleva una tarea por los pasos que se le digan, de uno en uno. */
   async moveTask(id: string, ...statuses: readonly string[]): Promise<void> {
     for (const status of statuses) await this.send('PUT', `/tasks/${id}/status`, { payload: { status } });
+  }
+
+  async requestReport(timeZone = 'America/Lima'): Promise<ReportView> {
+    return (await this.send('POST', '/reports', { payload: { timeZone } })).json<ReportView>();
+  }
+
+  async getReport(id: string): Promise<ReportView> {
+    return (await this.send('GET', `/reports/${id}`)).json<ReportView>();
   }
 }

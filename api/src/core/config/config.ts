@@ -6,6 +6,7 @@ const environmentSchema = z.object({
   TASKFLOW_PUBLIC_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:8080'),
   TASKFLOW_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   TASKFLOW_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(600),
+  TASKFLOW_REPORTS_PER_HOUR: z.coerce.number().int().min(1).default(30),
   HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   DATABASE_HOST: z.string().min(1).default('postgres'),
   DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
@@ -15,6 +16,7 @@ const environmentSchema = z.object({
   RABBITMQ_PORT: z.coerce.number().int().min(1).max(65_535).default(5672),
   RABBITMQ_VHOST: z.string().min(1).default('taskflow'),
   RABBITMQ_USER: z.string().min(1).default('taskflow_api'),
+  REPORTS_DIRECTORY: z.string().min(1).default('/reports'),
   SECRETS_DIRECTORY: z.string().min(1).default('/run/secrets'),
 });
 
@@ -40,6 +42,10 @@ export interface Config {
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error';
   /** Lo que una persona puede pedir. Lo cuenta cada copia de la API por su lado. */
   readonly requestsPerMinute: number;
+  /** Los reportes que una persona puede pedir. Se cuentan en la base, así que vale para todas las copias. */
+  readonly reportsPerHour: number;
+  /** Donde el worker deja los archivos. La API solo los lee. */
+  readonly reportsDirectory: string;
   readonly httpPort: number;
   readonly database: DatabaseConfig;
   readonly rabbitMq: RabbitMqConfig;
@@ -65,6 +71,8 @@ export function loadConfig(environment: NodeJS.ProcessEnv): Config {
     publicOrigin: new URL(values.TASKFLOW_PUBLIC_URL).origin,
     logLevel: values.TASKFLOW_LOG_LEVEL,
     requestsPerMinute: values.TASKFLOW_REQUESTS_PER_MINUTE,
+    reportsPerHour: values.TASKFLOW_REPORTS_PER_HOUR,
+    reportsDirectory: values.REPORTS_DIRECTORY,
     httpPort: values.HTTP_PORT,
     database: {
       host: values.DATABASE_HOST,

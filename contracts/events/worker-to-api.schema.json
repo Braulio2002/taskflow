@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:taskflow:events:worker-to-api",
+  "title": "Respuestas del worker a la API",
+  "description": "Lo que el worker contesta a un pedido de reporte. Sale por taskflow.results, y su tipo es también la clave de ruta. No lleva numeración propia: dice a qué pedido contesta, y con eso la API reconoce una respuesta repetida o atrasada (ADR 0003).",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "schema",
+    "occurredAt",
+    "ownerId",
+    "correlationId",
+    "causationId",
+    "data"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "type": {
+      "type": "string"
+    },
+    "schema": {
+      "const": 1,
+      "description": "Versión de esta forma. Un cambio incompatible la sube"
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/instant"
+    },
+    "ownerId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "correlationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "El mismo del pedido"
+    },
+    "causationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "El `id` del evento report.requested que se contesta"
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "title": "El reporte está listo, y sus archivos ya se pueden leer",
+      "properties": {
+        "type": {
+          "const": "report.generated"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "reportId",
+            "requestSequence",
+            "calculatedAt",
+            "counts",
+            "averageResolutionSeconds",
+            "slowest"
+          ],
+          "properties": {
+            "reportId": {
+              "$ref": "#/$defs/uuid"
+            },
+            "requestSequence": {
+              "$ref": "#/$defs/requestSequence"
+            },
+            "calculatedAt": {
+              "$ref": "#/$defs/instant",
+              "description": "Cuándo terminó de calcular, antes de escribir los archivos"
+            },
+            "counts": {
+              "type": "object",
+              "required": [
+                "pending",
+                "inProgress",
+                "completed"
+              ],
+              "properties": {
+                "pending": {
+                  "$ref": "#/$defs/count"
+                },
+                "inProgress": {
+                  "$ref": "#/$defs/count"
+                },
+                "completed": {
+                  "$ref": "#/$defs/count"
+                }
+              },
+              "additionalProperties": false
+            },
+            "averageResolutionSeconds": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/count"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "BR-08, con los casos de contracts/rules. Es null si no hay tareas completadas"
+            },
+            "slowest": {
+              "type": "array",
+              "maxItems": 20,
+              "description": "BR-05: las completadas que más tardaron, de mayor a menor. Si empatan, primero la más antigua",
+              "items": {
+                "type": "object",
+                "required": [
+                  "taskId",
+                  "title",
+                  "resolutionSeconds"
+                ],
+                "properties": {
+                  "taskId": {
+                    "$ref": "#/$defs/uuid"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "resolutionSeconds": {
+                    "$ref": "#/$defs/count"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "No se pudo generar",
+      "properties": {
+        "type": {
+          "const": "report.failed"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "reportId",
+            "requestSequence",
+            "code"
+          ],
+          "properties": {
+            "reportId": {
+              "$ref": "#/$defs/uuid"
+            },
+            "requestSequence": {
+              "$ref": "#/$defs/requestSequence"
+            },
+            "code": {
+              "enum": [
+                "GENERATION_FAILED"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "A la copia le falta algún cambio: hace falta una completa para generar este reporte",
+      "properties": {
+        "type": {
+          "const": "snapshot.requested"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "reportId",
+            "requestSequence"
+          ],
+          "properties": {
+            "reportId": {
+              "$ref": "#/$defs/uuid"
+            },
+            "requestSequence": {
+              "$ref": "#/$defs/requestSequence"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "instant": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+      "description": "Fecha y hora en UTC, con milisegundos"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000000,
+      "description": "Mil millones de tareas, o de segundos, es más de lo que cualquier cuenta puede tener"
+    },
+    "requestSequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "El `sequence` del evento report.requested que se contesta"
+    }
+  }
+}

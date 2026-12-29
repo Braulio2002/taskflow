@@ -6,24 +6,26 @@ import { loadConfig } from '../config/config.ts';
 
 const SECRET = 'a'.repeat(64);
 
-describe('loadConfig', () => {
-  let directory: string;
-  beforeEach(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'taskflow-config-'));
-    await writeFile(join(directory, 'postgres_password'), `${SECRET}\n`);
-    await writeFile(join(directory, 'rabbitmq_password'), SECRET);
-    await writeFile(join(directory, 'jwt_signing_key'), SECRET);
-  });
-  afterEach(async () => {
-    await rm(directory, { recursive: true });
-  });
+let directory: string;
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'taskflow-config-'));
+  await writeFile(join(directory, 'postgres_password'), `${SECRET}\n`);
+  await writeFile(join(directory, 'rabbitmq_password'), SECRET);
+  await writeFile(join(directory, 'jwt_signing_key'), SECRET);
+});
+afterEach(async () => {
+  await rm(directory, { recursive: true });
+});
 
+describe('loadConfig', () => {
   it('FR-19 needs no variables: everything has a value that works', () => {
     const config = loadConfig({ SECRETS_DIRECTORY: directory });
     expect(config).toMatchObject({
       publicOrigin: 'http://localhost:8080',
       logLevel: 'info',
       requestsPerMinute: 600,
+      reportsPerHour: 30,
+      reportsDirectory: '/reports',
       httpPort: 3000,
       database: { host: 'postgres', port: 5432, name: 'taskflow_api', user: 'taskflow_api', password: SECRET },
       rabbitMq: { host: 'rabbitmq', port: 5672, vhost: 'taskflow', user: 'taskflow_api', password: SECRET },
@@ -43,6 +45,7 @@ describe('loadConfig', () => {
     ['TASKFLOW_LOG_LEVEL', 'verbose'],
     ['HTTP_PORT', '70000'],
     ['TASKFLOW_REQUESTS_PER_MINUTE', '0'],
+    ['TASKFLOW_REPORTS_PER_HOUR', 'many'],
     ['DATABASE_PORT', 'abc'],
     ['RABBITMQ_PORT', '-1'],
   ])('does not start with an invalid %s, and says which one it is', (name, value) => {

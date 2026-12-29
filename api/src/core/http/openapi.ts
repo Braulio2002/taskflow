@@ -19,7 +19,7 @@ const describeUsedSchemas: TransformObject = (document) => {
 export const openapiOptions: FastifyDynamicSwaggerOptions = {
   openapi: {
     openapi: '3.1.0',
-    info: { title: 'TaskFlow API', version: '1.0.0', description: 'Cuentas, sesiones y tareas.' },
+    info: { title: 'TaskFlow API', version: '1.0.0', description: 'Cuentas, sesiones, tareas y reportes.' },
     servers: [{ url: '/', description: 'La misma dirección de la web' }],
     components: { securitySchemes },
   },

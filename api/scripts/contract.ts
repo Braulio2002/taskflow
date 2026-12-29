@@ -10,7 +10,13 @@ export const CONTRACT_FILE = new URL('../../contracts/openapi.json', import.meta
 export async function createContract(): Promise<string> {
   const logger = createLogger('error');
   const database = createDatabase({ host: 'unused', port: 1, name: 'unused', user: 'unused', password: '' }, logger);
-  const config = { publicOrigin: 'http://localhost:8080', masterKey: new Uint8Array(32), requestsPerMinute: 1 };
+  const config = {
+    publicOrigin: 'http://localhost:8080',
+    masterKey: new Uint8Array(32),
+    requestsPerMinute: 1,
+    reportsPerHour: 1,
+    reportsDirectory: 'unused',
+  };
   const server = await createApp({ config, database, logger, clock: systemClock });
   await server.ready();
   const contract = JSON.stringify(server.swagger());

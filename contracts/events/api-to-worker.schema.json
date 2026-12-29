@@ -2,37 +2,85 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:taskflow:events:api-to-worker",
   "title": "Eventos de la API para el worker",
-  "description": "Un mensaje por cada cambio que el reporte usa. Sale por taskflow.events, y su tipo es también la clave de ruta. Un campo nuevo y opcional no cambia el número de `schema`, así que quien recibe ignora los que no conoce.",
+  "description": "Un mensaje por cada cambio que el reporte usa, por cada pedido de reporte y por cada parte de una copia completa. Sale por taskflow.events, y su tipo es también la clave de ruta. Un campo nuevo y opcional no cambia el número de `schema`, así que quien recibe ignora los que no conoce.",
   "type": "object",
-  "required": ["id", "type", "schema", "occurredAt", "ownerId", "sequence", "correlationId", "causationId", "data"],
+  "required": [
+    "id",
+    "type",
+    "schema",
+    "occurredAt",
+    "ownerId",
+    "sequence",
+    "correlationId",
+    "causationId",
+    "data"
+  ],
   "properties": {
-    "id": { "$ref": "#/$defs/uuid", "description": "Identifica al evento. Si se publica dos veces, es el mismo" },
-    "type": { "type": "string" },
-    "schema": { "const": 1, "description": "Versión de esta forma. Un cambio incompatible la sube" },
-    "occurredAt": { "$ref": "#/$defs/instant", "description": "Cuándo se guardó el cambio" },
-    "ownerId": { "$ref": "#/$defs/uuid", "description": "La persona. Nunca va su nombre ni su correo" },
+    "id": {
+      "$ref": "#/$defs/uuid",
+      "description": "Identifica al evento. Si se publica dos veces, es el mismo"
+    },
+    "type": {
+      "type": "string"
+    },
+    "schema": {
+      "const": 1,
+      "description": "Versión de esta forma. Un cambio incompatible la sube"
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/instant",
+      "description": "Cuándo se guardó el cambio"
+    },
+    "ownerId": {
+      "$ref": "#/$defs/uuid",
+      "description": "La persona. Nunca va su nombre ni su correo"
+    },
     "sequence": {
       "type": "integer",
       "minimum": 1,
       "maximum": 9007199254740991,
       "description": "1, 2, 3… por persona, sin saltos. Un salto dice que falta un evento (ADR 0003)"
     },
-    "correlationId": { "$ref": "#/$defs/uuid", "description": "Une todo lo que pasó desde la petición del navegador" },
+    "correlationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Une todo lo que pasó desde la petición del navegador"
+    },
     "causationId": {
-      "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }],
+      "oneOf": [
+        {
+          "$ref": "#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ],
       "description": "El mensaje que lo provocó. Es null si lo provocó una petición"
     },
-    "data": { "type": "object" }
+    "data": {
+      "type": "object"
+    }
   },
   "oneOf": [
     {
       "title": "Una tarea cambió: lleva cómo quedó",
       "properties": {
-        "type": { "enum": ["task.created", "task.edited", "task.status-changed"] },
+        "type": {
+          "enum": [
+            "task.created",
+            "task.edited",
+            "task.status-changed"
+          ]
+        },
         "data": {
           "type": "object",
-          "required": ["task"],
-          "properties": { "task": { "$ref": "#/$defs/task" } },
+          "required": [
+            "task"
+          ],
+          "properties": {
+            "task": {
+              "$ref": "#/$defs/task"
+            }
+          },
           "additionalProperties": false
         }
       }
@@ -40,11 +88,19 @@
     {
       "title": "Una tarea se borró",
       "properties": {
-        "type": { "const": "task.deleted" },
+        "type": {
+          "const": "task.deleted"
+        },
         "data": {
           "type": "object",
-          "required": ["taskId"],
-          "properties": { "taskId": { "$ref": "#/$defs/uuid" } },
+          "required": [
+            "taskId"
+          ],
+          "properties": {
+            "taskId": {
+              "$ref": "#/$defs/uuid"
+            }
+          },
           "additionalProperties": false
         }
       }
@@ -52,8 +108,82 @@
     {
       "title": "La cuenta se eliminó: el worker borra todo lo suyo",
       "properties": {
-        "type": { "const": "account.deleted" },
-        "data": { "type": "object", "maxProperties": 0 }
+        "type": {
+          "const": "account.deleted"
+        },
+        "data": {
+          "type": "object",
+          "maxProperties": 0
+        }
+      }
+    },
+    {
+      "title": "Alguien pidió un reporte: incluye todos los cambios con un número menor",
+      "properties": {
+        "type": {
+          "const": "report.requested"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "reportId",
+            "timeZone",
+            "expiresAt"
+          ],
+          "properties": {
+            "reportId": {
+              "$ref": "#/$defs/uuid",
+              "description": "También es el nombre de sus archivos"
+            },
+            "timeZone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "La de quien lo pide, como America/Lima. Las fechas del CSV van en esa hora"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/instant",
+              "description": "Después de esta hora ya nadie lo espera: no se genera"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "Una parte de la copia completa, que el worker pidió con snapshot.requested",
+      "properties": {
+        "type": {
+          "const": "snapshot.sent"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "part",
+            "parts",
+            "tasks"
+          ],
+          "properties": {
+            "part": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Las partes llevan números seguidos. La 1 vacía la copia"
+            },
+            "parts": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Cuántas son. Siempre va al menos una, aunque no haya tareas"
+            },
+            "tasks": {
+              "type": "array",
+              "maxItems": 500,
+              "items": {
+                "$ref": "#/$defs/task"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
       }
     }
   ],
@@ -71,18 +201,65 @@
     "task": {
       "description": "Solo lo que el reporte necesita. La descripción nunca sale de la API (BR-06)",
       "type": "object",
-      "required": ["id", "title", "status", "createdAt", "completedAt"],
+      "required": [
+        "id",
+        "title",
+        "status",
+        "createdAt",
+        "completedAt"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
-        "status": { "enum": ["pending", "in_progress", "completed"] },
-        "createdAt": { "$ref": "#/$defs/instant" },
-        "completedAt": { "oneOf": [{ "$ref": "#/$defs/instant" }, { "type": "null" }] }
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "in_progress",
+            "completed"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/instant"
+        },
+        "completedAt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       },
       "additionalProperties": false,
-      "if": { "properties": { "status": { "const": "completed" } } },
-      "then": { "properties": { "completedAt": { "type": "string" } } },
-      "else": { "properties": { "completedAt": { "type": "null" } } }
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "completedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "completedAt": {
+            "type": "null"
+          }
+        }
+      }
     }
   }
 }

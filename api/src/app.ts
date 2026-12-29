@@ -7,11 +7,15 @@ import { registerPrivateArea } from './core/http/private-area.ts';
 import { UuidV7Generator } from './core/ids/uuid-v7-generator.ts';
 import { LoggedSecurityEvents, type Logger } from './core/logging/logger.ts';
 import { accountsProblems, registerAccounts } from './features/accounts/index.ts';
+import { registerReports, reportsProblems } from './features/reports/index.ts';
 import { registerTasks, tasksProblems } from './features/tasks/index.ts';
 import type { Clock } from './shared/application/clock.ts';
 
 export interface AppDependencies {
-  readonly config: Pick<Config, 'publicOrigin' | 'masterKey' | 'requestsPerMinute'>;
+  readonly config: Pick<
+    Config,
+    'publicOrigin' | 'masterKey' | 'requestsPerMinute' | 'reportsPerHour' | 'reportsDirectory'
+  >;
   readonly database: Database;
   readonly logger: Logger;
   readonly clock: Clock;
@@ -19,7 +23,8 @@ export interface AppDependencies {
 
 /** Arma la aplicación completa sin abrir un puerto: así las pruebas usan la misma que producción. */
 export async function createApp({ config, database, logger, clock }: AppDependencies): Promise<FastifyInstance> {
-  const server = await createHttpServer({ logger, featureProblems: { ...accountsProblems, ...tasksProblems } });
+  const featureProblems = { ...accountsProblems, ...tasksProblems, ...reportsProblems };
+  const server = await createHttpServer({ logger, featureProblems });
   const ids = new UuidV7Generator(clock);
   await server.register(healthRoutes(() => pingDatabase(database)));
   const authenticate = await registerAccounts(server, {
@@ -30,8 +35,10 @@ export async function createApp({ config, database, logger, clock }: AppDependen
     masterKey: config.masterKey,
     publicOrigin: config.publicOrigin,
   });
-  await registerPrivateArea(server, { authenticate, requestsPerMinute: config.requestsPerMinute }, async (area) => {
+  const { requestsPerMinute, reportsPerHour, reportsDirectory } = config;
+  await registerPrivateArea(server, { authenticate, requestsPerMinute }, async (area) => {
     await registerTasks(area, { database, clock, ids });
+    await registerReports(area, { database, clock, ids, reportsPerHour, reportsDirectory });
   });
   return server;
 }
