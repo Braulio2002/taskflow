@@ -62,7 +62,7 @@ worker.events.dead quorum [{x-queue-type,quorum}] $DEAD_LIMITS" \
 expect_equal "RabbitMQ stops accepting messages at 300 MB" "300000000" \
   "$(rabbitmq eval 'vm_memory_monitor:get_memory_limit().')"
 expect_equal "its container has 512 MB" "536870912" \
-  "$(docker inspect --format '{{.HostConfig.Memory}}' taskflow-rabbitmq)"
+  "$(docker inspect --format '{{.HostConfig.Memory}}' "$(docker compose ps --quiet rabbitmq)")"
 expect_equal "the internal log of the queues stops at 64 MB" "64000000" \
   "$(rabbitmq eval 'maps:get(wal_max_size_bytes, ra_system:fetch(quorum_queues)).')"
 

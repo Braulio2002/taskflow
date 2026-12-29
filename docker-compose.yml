@@ -1,3 +1,4 @@
+# Los contenedores llevan el nombre del proyecto: con -p y otro TASKFLOW_PORT se levanta una copia aparte.
 name: taskflow
 
 x-hardened: &hardened
@@ -12,7 +13,7 @@ x-hardened: &hardened
 services:
   # Crea las claves la primera vez y le da a cada servicio solo las suyas.
   secrets:
-    container_name: taskflow-secrets
+    container_name: ${COMPOSE_PROJECT_NAME}-secrets
     image: taskflow-tools
     build:
       context: .
@@ -37,7 +38,7 @@ services:
       - reports_data:/reports
 
   postgres:
-    container_name: taskflow-postgres
+    container_name: ${COMPOSE_PROJECT_NAME}-postgres
     image: taskflow-postgres
     build:
       context: infrastructure/postgres
@@ -86,7 +87,7 @@ services:
       start_period: 30s
 
   rabbitmq:
-    container_name: taskflow-rabbitmq
+    container_name: ${COMPOSE_PROJECT_NAME}-rabbitmq
     image: taskflow-rabbitmq
     build:
       context: infrastructure/rabbitmq
@@ -122,7 +123,7 @@ services:
       start_period: 40s
 
   migrations:
-    container_name: taskflow-migrations
+    container_name: ${COMPOSE_PROJECT_NAME}-migrations
     # Usa la imagen que construye "secrets". Si los dos la construyeran a la vez, Docker podría fallar.
     image: taskflow-tools
     pull_policy: never
@@ -210,7 +211,7 @@ services:
   # Muestra los mensajes que nadie pudo procesar, sin sacarlos de su cola: docker compose run --rm dead-letters
   dead-letters:
     <<: *worker
-    container_name: taskflow-dead-letters
+    container_name: ${COMPOSE_PROJECT_NAME}-dead-letters
     profiles: [tasks]
     pull_policy: never
     command: ["python", "-m", "taskflow_worker.dead_letters"]
@@ -225,7 +226,7 @@ services:
 
   # La única puerta de entrada: entrega la web y pasa a la API lo que llega a /api/.
   web:
-    container_name: taskflow-web
+    container_name: ${COMPOSE_PROJECT_NAME}-web
     image: taskflow-web
     build:
       context: .

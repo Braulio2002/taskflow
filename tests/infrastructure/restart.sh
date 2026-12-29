@@ -81,7 +81,7 @@ expect_equal "FR-18 without the API, the web still opens" "200" "$(ask /sign-in)
 expect_equal "FR-18 without the API, the answer says so" "503 SERVICE_UNAVAILABLE" "$(renew)"
 expect_equal "FR-18 the answer says when to try again" "5" "$(header Retry-After)"
 # Docker da por enferma a la base que estuvo en pausa hasta que la vuelve a revisar, y no levantaría la API.
-wait_for taskflow-postgres '{{.State.Health.Status}}' '^healthy$' > /dev/null
+wait_for postgres '{{.State.Health.Status}}' '^healthy$' > /dev/null
 docker compose start api
 expect_equal "FR-04 the session goes on when the API is back" "200 " "$(renew_within 30)"
 

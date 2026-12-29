@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Esperas y órdenes sobre los contenedores del sistema. Se carga con ".", no se ejecuta.
 
-# wait_for <contenedor> <dato> <patrón>: imprime el dato cuando cumple el patrón, o el último a los 2 minutos
+# container_of <servicio>: su contenedor, o el primero si tiene varias copias. También si ya terminó.
+container_of() { docker compose ps --all --quiet "$1" | head -n 1; }
+
+# wait_for <servicio> <dato> <patrón>: imprime el dato cuando cumple el patrón, o el último a los 2 minutos
 wait_for() {
-  local value=""
+  local value="" container
+  container=$(container_of "$1")
   for _ in $(seq 120); do
-    value=$(docker inspect --format "$2" "$1")
+    value=$(docker inspect --format "$2" "$container")
     [[ "$value" =~ $3 ]] && break
     sleep 1
   done

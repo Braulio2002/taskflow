@@ -14,14 +14,14 @@ ANSWERS=$(mktemp -d)
 trap 'rm -rf "$ANSWERS"' EXIT
 
 OUTCOME='{{.State.Status}} {{.State.ExitCode}}'
-expect_equal "FR-19 the secrets are created" "exited 0" "$(wait_for taskflow-secrets "$OUTCOME" '^exited')"
-expect_equal "FR-19 the migrations finish" "exited 0" "$(wait_for taskflow-migrations "$OUTCOME" '^exited')"
+expect_equal "FR-19 the secrets are created" "exited 0" "$(wait_for secrets "$OUTCOME" '^exited')"
+expect_equal "FR-19 the migrations finish" "exited 0" "$(wait_for migrations "$OUTCOME" '^exited')"
 expect_equal "FR-19 RabbitMQ is ready" "healthy" \
-  "$(wait_for taskflow-rabbitmq '{{.State.Health.Status}}' '^healthy$')"
+  "$(wait_for rabbitmq '{{.State.Health.Status}}' '^healthy$')"
 expect_equal "FR-19 the web is ready, and so is the API behind it" "healthy" \
-  "$(wait_for taskflow-web '{{.State.Health.Status}}' '^healthy$')"
+  "$(wait_for web '{{.State.Health.Status}}' '^healthy$')"
 expect_equal "FR-19 the worker is ready" "healthy" \
-  "$(wait_for "$(docker compose ps --quiet worker | head -n 1)" '{{.State.Health.Status}}' '^healthy$')"
+  "$(wait_for worker '{{.State.Health.Status}}' '^healthy$')"
 
 # De cada servicio que queda en marcha: su usuario, si su disco es de solo lectura, sus permisos y sus puertos.
 # La API y el worker pueden tener varias copias. Son iguales, así que cuentan como una.
