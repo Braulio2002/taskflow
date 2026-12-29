@@ -16,7 +16,7 @@ const describeUsedSchemas: TransformObject = (document) => {
 export const openapiOptions: FastifyDynamicSwaggerOptions = {
   openapi: {
     openapi: '3.1.0',
-    info: { title: 'TaskFlow API', version: '1.0.0', description: 'La API de TaskFlow.' },
+    info: { title: 'TaskFlow API', version: '1.0.0', description: 'Cuentas y sesiones.' },
     servers: [{ url: '/', description: 'La misma dirección de la web' }],
   },
   transform: jsonSchemaTransform,

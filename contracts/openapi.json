@@ -1,7 +1,272 @@
 {
   "openapi": "3.1.0",
-  "info": { "title": "TaskFlow API", "version": "1.0.0", "description": "La API de TaskFlow." },
-  "components": { "schemas": {} },
-  "paths": {},
+  "info": { "title": "TaskFlow API", "version": "1.0.0", "description": "Cuentas y sesiones." },
+  "components": {
+    "schemas": {
+      "NewUserInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Se cuenta en puntos de código",
+            "minLength": 1,
+            "maxLength": 80,
+            "example": "Marisol Quispe"
+          },
+          "email": {
+            "type": "string",
+            "description": "No distingue mayúsculas",
+            "maxLength": 254,
+            "example": "marisol.quispe@example.com"
+          },
+          "password": {
+            "type": "string",
+            "description": "Sin reglas de símbolos. Rechaza las más comunes",
+            "minLength": 12,
+            "maxLength": 128
+          }
+        },
+        "required": ["name", "email", "password"],
+        "additionalProperties": false
+      },
+      "CredentialsInput": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "No distingue mayúsculas",
+            "maxLength": 254,
+            "example": "marisol.quispe@example.com"
+          },
+          "password": { "type": "string", "minLength": 1, "maxLength": 512 }
+        },
+        "required": ["email", "password"],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Identificador del tipo de error",
+            "example": "urn:taskflow:problem:invalid-credentials"
+          },
+          "title": { "type": "string", "description": "Resumen para quien programa. La web muestra su propio texto" },
+          "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+          "code": {
+            "type": "string",
+            "description": "Código estable: es el dato que se compara",
+            "example": "INVALID_CREDENTIALS"
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Une este error con los registros. La pantalla muestra su inicio"
+          },
+          "errors": {
+            "description": "Los campos con problema, solo en VALIDATION_FAILED",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "field": { "type": "string" }, "code": { "type": "string" } },
+              "required": ["field", "code"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["type", "title", "status", "code", "correlationId"],
+        "additionalProperties": false
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "accessToken": { "type": "string", "description": "JWT que se envía en `Authorization: Bearer`" },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Segundos de vida del token",
+            "example": 900
+          },
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": { "type": "string" },
+              "email": { "type": "string" }
+            },
+            "required": ["id", "name", "email"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["accessToken", "expiresIn", "user"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/users": {
+      "post": {
+        "operationId": "registerUser",
+        "summary": "Crear una cuenta y abrir su sesión",
+        "tags": ["Cuentas"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewUserInput" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "La cuenta quedó creada y con la sesión abierta",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } }
+          },
+          "400": {
+            "description": "`MALFORMED_REQUEST`: The request could not be read.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "409": {
+            "description": "`EMAIL_ALREADY_REGISTERED`: An account with this email already exists.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: The request is too large.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "415": {
+            "description": "`UNSUPPORTED_MEDIA_TYPE`: The request must be JSON.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "422": {
+            "description": "`VALIDATION_FAILED`: Some fields are not valid.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: Too many requests in a short time.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something failed on the server.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: The service is not available right now.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "operationId": "signIn",
+        "summary": "Ingresar",
+        "tags": ["Cuentas"],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CredentialsInput" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "La sesión quedó abierta",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } }
+          },
+          "400": {
+            "description": "`MALFORMED_REQUEST`: The request could not be read.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "401": {
+            "description": "`INVALID_CREDENTIALS`: The email and the password do not match.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: The request is too large.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "415": {
+            "description": "`UNSUPPORTED_MEDIA_TYPE`: The request must be JSON.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "422": {
+            "description": "`VALIDATION_FAILED`: Some fields are not valid.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "429": {
+            "description": "`TOO_MANY_ATTEMPTS`: Too many failed attempts. `TOO_MANY_REQUESTS`: Too many requests in a short time.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something failed on the server.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: The service is not available right now.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current/tokens": {
+      "post": {
+        "operationId": "renewSession",
+        "summary": "Renovar la sesión con la cookie",
+        "tags": ["Cuentas"],
+        "responses": {
+          "200": {
+            "description": "Un token de acceso nuevo, y otra cookie",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Session" } } }
+          },
+          "401": {
+            "description": "`SESSION_ENDED`: The session has ended.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "`CROSS_SITE_REQUEST`: The request came from another site.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: Too many requests in a short time.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something failed on the server.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: The service is not available right now.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current": {
+      "delete": {
+        "operationId": "signOut",
+        "summary": "Cerrar la sesión",
+        "tags": ["Cuentas"],
+        "responses": {
+          "204": { "description": "La sesión quedó cerrada" },
+          "403": {
+            "description": "`CROSS_SITE_REQUEST`: The request came from another site.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "429": {
+            "description": "`TOO_MANY_REQUESTS`: Too many requests in a short time.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something failed on the server.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: The service is not available right now.",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    }
+  },
   "servers": [{ "url": "/", "description": "La misma dirección de la web" }]
 }

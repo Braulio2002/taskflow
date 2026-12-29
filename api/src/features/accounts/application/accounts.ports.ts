@@ -1,0 +1,63 @@
+import type { Email } from '../domain/email.ts';
+import type { NewPassword } from '../domain/password.ts';
+import type { RefreshToken, Session, SessionId } from '../domain/session.ts';
+import type { SignInAttempts } from '../domain/sign-in-attempts.ts';
+import type { User, UserId } from '../domain/user.ts';
+
+export interface UserRepository {
+  /** Falla con `EmailAlreadyRegisteredError` si el correo ya tiene cuenta. */
+  add(user: User): Promise<void>;
+  findByEmail(email: Email): Promise<User | undefined>;
+  findById(id: UserId): Promise<User | undefined>;
+}
+
+export interface SessionRepository {
+  add(session: Session): Promise<void>;
+  addToken(token: RefreshToken): Promise<void>;
+  /** Bloquea la sesión hasta que termine la transacción: dos renovaciones a la vez pasan de una en una. */
+  lockByTokenHash(hash: Uint8Array): Promise<{ session: Session; token: RefreshToken } | undefined>;
+  markTokenAsUsed(token: RefreshToken, now: Date): Promise<void>;
+  revoke(id: SessionId, now: Date): Promise<void>;
+}
+
+export interface SignInAttemptRepository {
+  /** Suma el intento actual y devuelve la cuenta, en un solo paso: cien intentos a la vez se cuentan todos. */
+  add(key: Uint8Array, now: Date): Promise<SignInAttempts>;
+  clear(key: Uint8Array): Promise<void>;
+}
+
+export interface AccountsStores {
+  readonly users: UserRepository;
+  readonly sessions: SessionRepository;
+  readonly signInAttempts: SignInAttemptRepository;
+}
+
+/** Todo lo que se hace dentro de `run` se guarda junto o no se guarda. */
+export interface AccountsUnitOfWork {
+  run<Result>(work: (stores: AccountsStores) => Promise<Result>): Promise<Result>;
+}
+
+export interface PasswordHasher {
+  hash(password: NewPassword): Promise<string>;
+  /** Sin hash (el correo no existe) hace el mismo trabajo y responde `false`: el tiempo no delata qué correos existen. */
+  matches(password: string, hash: string | undefined): Promise<boolean>;
+}
+
+export interface AccessToken {
+  readonly value: string;
+  readonly expiresInSeconds: number;
+}
+
+export interface AccessTokenIssuer {
+  issue(session: Session, now: Date): Promise<AccessToken>;
+}
+
+export interface RefreshTokenFactory {
+  create(): { readonly value: string; readonly hash: Uint8Array };
+  hash(value: string): Uint8Array;
+}
+
+/** Une el correo y la dirección de quien intenta, sin guardar ninguno de los dos. */
+export interface AttemptKeyFactory {
+  create(email: Email, clientAddress: string): Uint8Array;
+}

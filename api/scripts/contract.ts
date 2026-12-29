@@ -2,6 +2,7 @@ import { format } from 'prettier';
 import { createApp } from '../src/app.ts';
 import { createDatabase } from '../src/core/database/database.ts';
 import { createLogger } from '../src/core/logging/logger.ts';
+import { systemClock } from '../src/core/time/system-clock.ts';
 
 export const CONTRACT_FILE = new URL('../../contracts/openapi.json', import.meta.url);
 
@@ -9,7 +10,8 @@ export const CONTRACT_FILE = new URL('../../contracts/openapi.json', import.meta
 export async function createContract(): Promise<string> {
   const logger = createLogger('error');
   const database = createDatabase({ host: 'unused', port: 1, name: 'unused', user: 'unused', password: '' }, logger);
-  const server = await createApp({ database, logger });
+  const config = { publicOrigin: 'http://localhost:8080', masterKey: new Uint8Array(32) };
+  const server = await createApp({ config, database, logger, clock: systemClock });
   await server.ready();
   const contract = JSON.stringify(server.swagger());
   await server.close();

@@ -1,17 +1,31 @@
 import type { FastifyInstance } from 'fastify';
+import type { Config } from './core/config/config.ts';
 import { pingDatabase, type Database } from './core/database/database.ts';
 import { healthRoutes } from './core/http/health.routes.ts';
 import { createHttpServer } from './core/http/http-server.ts';
-import type { Logger } from './core/logging/logger.ts';
+import { UuidV7Generator } from './core/ids/uuid-v7-generator.ts';
+import { LoggedSecurityEvents, type Logger } from './core/logging/logger.ts';
+import { accountsProblems, registerAccounts } from './features/accounts/index.ts';
+import type { Clock } from './shared/application/clock.ts';
 
 export interface AppDependencies {
+  readonly config: Pick<Config, 'publicOrigin' | 'masterKey'>;
   readonly database: Database;
   readonly logger: Logger;
+  readonly clock: Clock;
 }
 
 /** Arma la aplicación completa sin abrir un puerto: así las pruebas usan la misma que producción. */
-export async function createApp({ database, logger }: AppDependencies): Promise<FastifyInstance> {
-  const server = await createHttpServer({ logger, featureProblems: {} });
+export async function createApp({ config, database, logger, clock }: AppDependencies): Promise<FastifyInstance> {
+  const server = await createHttpServer({ logger, featureProblems: { ...accountsProblems } });
   await server.register(healthRoutes(() => pingDatabase(database)));
+  await registerAccounts(server, {
+    database,
+    clock,
+    ids: new UuidV7Generator(clock),
+    securityLog: new LoggedSecurityEvents(logger),
+    masterKey: config.masterKey,
+    publicOrigin: config.publicOrigin,
+  });
   return server;
 }
