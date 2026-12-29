@@ -1,0 +1,22 @@
+/* Los colores del diseño aprobado en Figma. Radios: ventana y diálogo 26 px, controles 12 px. */
+:root {
+  --ink: oklch(23% 0.04 265deg);
+  --ink-soft: oklch(48% 0.03 262deg);
+  --ink-on-sky: oklch(39% 0.045 262deg);
+  --ink-disabled: oklch(42% 0.05 262deg);
+  --line: oklch(92.5% 0.01 258deg);
+  --outline: oklch(61% 0.04 258deg);
+  --blue: oklch(52% 0.215 263deg);
+  --blue-deep: oklch(43% 0.19 264deg);
+  --sky: oklch(96.2% 0.018 255deg);
+  --sky-strong: oklch(92.5% 0.035 255deg);
+  --red: oklch(52% 0.2 27deg);
+  --red-deep: oklch(45% 0.18 27deg);
+  --rose: oklch(96% 0.02 20deg);
+  --surface: #fff;
+  --shadow: 0.22 0.1 264;
+  --radius-window: 26px;
+  --radius-control: 12px;
+  --layer-menu: 1;
+  --layer-notice: 2;
+}

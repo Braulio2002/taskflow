@@ -1,0 +1,5 @@
+/* El orden de las capas decide quién gana, sin importar en qué orden carga cada archivo. */
+@layer base, components, pages;
+
+@import './tokens.css';
+@import './base.css' layer(base);

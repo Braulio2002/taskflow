@@ -1,0 +1,61 @@
+@layer components {
+  .message {
+    display: grid;
+    justify-items: center;
+    max-width: 430px;
+    margin: auto;
+    text-align: center;
+  }
+
+  .message__image {
+    width: 176px;
+    height: auto;
+    margin-bottom: 22px;
+  }
+
+  .message__icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 22px;
+    border-radius: var(--radius-control);
+    font-size: 1.75rem;
+    color: var(--blue);
+    background: var(--sky);
+  }
+
+  .message__title {
+    font-size: 1.6875rem;
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    word-spacing: 0.05em;
+    overflow-wrap: anywhere;
+  }
+
+  .message__text {
+    margin: 10px 0 22px;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    text-wrap: balance;
+    color: var(--ink-soft);
+  }
+
+  .message__code {
+    margin-top: 18px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  @media (width <= 860px) {
+    .message {
+      padding-block: 24px;
+    }
+
+    .message .button {
+      width: 100%;
+    }
+  }
+}

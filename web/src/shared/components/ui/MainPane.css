@@ -1,0 +1,53 @@
+@layer components {
+  /* El contenido mide lo mismo con o sin barra de desplazamiento: su ancho sale de la zona completa. */
+  .pane {
+    --pane-gutter: 30px;
+    --pane-top: 26px;
+    --pane-bottom: 72px;
+
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pane__scroll {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: var(--outline) transparent;
+    scrollbar-gutter: stable both-edges;
+    scrollbar-width: thin;
+  }
+
+  .pane__content {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    width: calc(100cqw - 2 * var(--pane-gutter));
+    margin-inline: auto;
+    padding-block: var(--pane-top) var(--pane-bottom);
+  }
+
+  /* Un mensaje solo va al medio exacto. */
+  .pane__content:has(> .message:first-child) {
+    padding-top: var(--pane-bottom);
+  }
+
+  @media (width <= 860px) {
+    .pane {
+      --pane-gutter: 20px;
+      --pane-top: 20px;
+      --pane-bottom: 32px;
+
+      flex: 1;
+    }
+
+    .pane__scroll {
+      overflow: visible;
+    }
+  }
+}

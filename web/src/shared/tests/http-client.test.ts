@@ -1,0 +1,117 @@
+import { http, HttpResponse } from 'msw/http';
+import { describe, expect, test, vi } from 'vitest';
+import * as z from 'zod/mini';
+import { api, correlationId, problem } from '../../tests/api.ts';
+import { ApiError } from '../services/api-error.ts';
+import { requestApi } from '../services/http-client.ts';
+
+const schema = z.object({ greeting: z.string() });
+const greet = () => requestApi({ method: 'GET', path: '/greeting', schema });
+
+async function failureOf(request: Promise<object>) {
+  const error: unknown = await request.catch((reason: unknown) => reason);
+  if (!(error instanceof ApiError)) throw new Error('It should fail with an ApiError', { cause: error });
+  return error;
+}
+
+test('sends the data as JSON, with an id to follow the request', async () => {
+  let received: Request | undefined;
+  api.use(
+    http.post('/api/v1/greeting', ({ request }) => {
+      received = request.clone();
+      return HttpResponse.json({ greeting: 'Hola', extra: true }, { status: 201 });
+    }),
+  );
+
+  const answer = await requestApi({ method: 'POST', path: '/greeting', body: { name: 'Ana' }, schema });
+
+  expect(answer).toEqual({ greeting: 'Hola' });
+  expect(await received?.json()).toEqual({ name: 'Ana' });
+  expect(received?.headers.get('content-type')).toBe('application/json');
+  expect(received?.headers.get('x-correlation-id')).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test('accepts an answer without content', async () => {
+  api.use(http.delete('/api/v1/greeting', () => new HttpResponse(null, { status: 204 })));
+
+  await expect(requestApi({ method: 'DELETE', path: '/greeting', schema: z.undefined() })).resolves.toBeUndefined();
+});
+
+describe('a failure says what happened', () => {
+  test('the API rejects the request', async () => {
+    const errors = [{ field: 'name', code: 'NAME_REQUIRED' }];
+    api.use(http.get('/api/v1/greeting', () => problem(422, 'VALIDATION_FAILED', { errors, retryAfter: 7 })));
+
+    const error = await failureOf(greet());
+
+    expect(error.failure).toEqual({
+      kind: 'problem',
+      status: 422,
+      code: 'VALIDATION_FAILED',
+      correlationId,
+      fields: errors,
+      retryAfterSeconds: 7,
+    });
+    expect(error.is('VALIDATION_FAILED')).toBe(true);
+    expect(error.isTemporary).toBe(false);
+  });
+});
+
+describe('an answer that cannot be read says what happened', () => {
+  test('something in the middle answers with a page', async () => {
+    api.use(http.get('/api/v1/greeting', () => HttpResponse.html('<h1>Bad gateway</h1>', { status: 502 })));
+
+    const error = await failureOf(greet());
+
+    expect(error.failure).toMatchObject({ kind: 'problem', status: 502, code: 'UNKNOWN', fields: [] });
+    expect(error.isTemporary).toBe(true);
+  });
+
+  test('the answer does not have the agreed shape', async () => {
+    api.use(http.get('/api/v1/greeting', () => HttpResponse.json({ greeting: 5 })));
+
+    const error = await failureOf(greet());
+
+    expect(error.failure.kind).toBe('unexpected-response');
+    expect(error.isTemporary).toBe(false);
+  });
+});
+
+describe('a failure of the connection says what happened', () => {
+  test('there is no connection', async () => {
+    api.use(http.get('/api/v1/greeting', () => HttpResponse.error()));
+
+    const error = await failureOf(greet());
+
+    expect(error.failure).toEqual({ kind: 'no-connection' });
+    expect(error.isTemporary).toBe(true);
+  });
+
+  test.each([
+    ['the connection is cut', new TypeError('network error'), 'no-connection'],
+    ['the time runs out', new DOMException('Too long', 'TimeoutError'), 'timeout'],
+  ])('%s in the middle of the answer', async (_case, reason, kind) => {
+    api.use(http.get('/api/v1/greeting', () => HttpResponse.json({ greeting: 'Hola' })));
+    vi.spyOn(Response.prototype, 'text').mockRejectedValueOnce(reason);
+
+    const error = await failureOf(greet());
+
+    expect(error.failure.kind).toBe(kind);
+    expect(error.isTemporary).toBe(true);
+  });
+
+  test('the API takes too long', async () => {
+    api.use(http.get('/api/v1/greeting', () => HttpResponse.json({ greeting: 'Hola' })));
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValue(AbortSignal.abort(new DOMException('Too long', 'TimeoutError')));
+
+    const error = await failureOf(greet());
+
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    expect(error.failure.kind).toBe('timeout');
+    expect(error.isTemporary).toBe(true);
+    expect(error.fields).toEqual([]);
+    expect(error.retryAfterSeconds).toBe(0);
+  });
+});

@@ -1,0 +1,54 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 0 20px;
+    border-radius: var(--radius-control);
+    font-weight: 650;
+    white-space: nowrap;
+    color: var(--surface);
+    background: var(--blue);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .button {
+      transition:
+        background-color 150ms,
+        color 150ms;
+    }
+  }
+
+  .button svg {
+    font-size: 1.0625rem;
+  }
+
+  .button:hover {
+    background: var(--blue-deep);
+  }
+
+  .button:active {
+    transform: translateY(1px);
+  }
+
+  .button[aria-disabled='true'] {
+    cursor: default;
+    color: var(--ink-disabled);
+    background: var(--sky-strong);
+    transform: none;
+  }
+
+  /* Con los colores del sistema el fondo desaparece, y el botón necesita un borde. */
+  @media (forced-colors: active) {
+    .button {
+      border: 1px solid;
+    }
+
+    .button[aria-disabled='true'] {
+      color: GrayText;
+      border-color: GrayText;
+    }
+  }
+}
