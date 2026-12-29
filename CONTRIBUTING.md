@@ -1,6 +1,6 @@
 # Cómo contribuir
 
-Cómo se nombran, se ubican, se prueban y se guardan las cosas en TaskFlow. Hoy las herramientas revisan scripts, Dockerfiles, SQL, workflows, claves y enlaces. El resto se revisa a mano hasta que cada servicio traiga su linter.
+Cómo se nombran, se ubican, se prueban y se guardan las cosas en TaskFlow. Casi todo lo revisan las herramientas de cada servicio y de `scripts/`; lo demás, quien revisa el cambio.
 
 ## Idioma
 
@@ -41,7 +41,7 @@ Una feature usa otra solo a través de su `index.ts`. Cada feature guarda sus pr
 |---|---|---|
 | Carpetas y archivos de TypeScript | `kebab-case`, con su papel como sufijo | `create-task.use-case.ts`, `task.repository.ts` |
 | Componentes de React y sus archivos | `PascalCase` | `TaskRow.tsx` |
-| Hooks | `use` + verbo + sustantivo | `useCreateTask.ts` |
+| Hooks | `use` + lo que hacen o entregan | `useSignOut.ts`, `useCountdown.ts` |
 | Archivos y funciones de Python | `snake_case` | `apply_event.py` |
 | Clases y tipos | `PascalCase` | `TaskRepository` |
 | Variables y funciones de TypeScript | `camelCase`; los booleanos empiezan con `is`, `has`, `can` o `should` | `hasActiveReport` |
@@ -86,7 +86,7 @@ function revokeSession(session: Session, now: Date): Session {
 
 - Si la prueba demuestra un requisito, su nombre empieza con él: `FR-08 rejects completing a pending task`. La lista está en [`docs/requirements.md`](docs/requirements.md).
 - Una conducta por prueba: preparar, actuar, comprobar. Los datos salen de *builders* e incluyen tildes y emojis.
-- Las unitarias no tocan red, base ni disco. Las de integración usan PostgreSQL y RabbitMQ reales.
+- Las unitarias no tocan red ni base; solo la configuración y el contrato leen archivos. Las de integración usan PostgreSQL y RabbitMQ reales.
 - Todo error corregido empieza con una prueba que falla.
 - Cobertura mínima: 80 % de líneas y ramas, y 90 % en el código nuevo.
 
@@ -110,6 +110,28 @@ Refs: FR-08
 bash scripts/check-repository.sh
 ```
 
-Revisa scripts, Dockerfiles, SQL, infraestructura, workflows, enlaces y claves con las mismas versiones que CI. Necesita Docker, Git y Bash; en Windows, Git Bash.
+Revisa scripts, Dockerfiles, SQL, infraestructura, workflows, enlaces, claves y fallas de seguridad en el código, con las mismas versiones que CI. Necesita Docker, Git y Bash; en Windows, Git Bash.
 
-Si cambiaste una migración o la infraestructura, corre también las pruebas de `tests/infrastructure/`: `migrations.sh` no necesita nada en marcha, y `check.sh` y `restart.sh` usan el sistema levantado.
+Si cambiaste la API o la web, dentro de su carpeta y con Node 24, desde la versión 24.11:
+
+```bash
+npm ci
+npm run check
+npm test
+```
+
+`check` revisa formato, tipos, linter, límites entre carpetas y código sin uso. `npm test` falla si la cobertura baja de 90 %. En la API, además, levanta un PostgreSQL con Docker, y falla si cambiaste una ruta sin actualizar el contrato con `npm run contract`.
+
+Si cambiaste la web, recórrela también con los navegadores: `npm run test:e2e`, con el sistema en marcha. La primera vez hay que bajarlos con `npx playwright install chromium firefox webkit`; en Linux, con `--with-deps`.
+
+Para trabajar en la web con recarga inmediata: `docker compose up --detach` y, dentro de `web/`, `npm run dev`.
+
+Si cambiaste `package.json`, el `package-lock.json` se genera en Linux, porque npm en Windows deja fuera paquetes que la imagen necesita. Desde `api/` o `web/`:
+
+```bash
+docker run --rm --volume "${PWD}:/app" --workdir /app node:24.24.0-alpine3.25 npm install --package-lock-only
+```
+
+Sirve igual en PowerShell. En Git Bash hay que escribir antes `MSYS_NO_PATHCONV=1`, para que no cambie las rutas del contenedor.
+
+Si cambiaste una migración, Nginx o el Compose, corre también las pruebas de `tests/infrastructure/`: `migrations.sh` no necesita nada en marcha, y `check.sh` y `restart.sh` usan el sistema levantado.

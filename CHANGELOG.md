@@ -6,4 +6,6 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ### Agregado
 
+- Cuentas y sesiones: registro, ingreso con límite de intentos, renovación y cierre de sesión, en la API y en la web.
+- La web, detrás de Nginx: es la única puerta de entrada, en el puerto 8080.
 - Base del sistema en Docker Compose: PostgreSQL y RabbitMQ con claves generadas en el primer arranque, un usuario por servicio y las tablas de las dos bases.

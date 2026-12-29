@@ -59,4 +59,4 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 | NFR-07 | Primer arranque en un equipo limpio | Menos de 5 minutos y menos de 2 GB de memoria, en Intel y en ARM | CI, sin caché |
 | NFR-08 | Aislamiento entre servicios | Cada uno lee solo sus claves y entra solo a su base y a sus colas | `tests/infrastructure/check.sh` |
 
-Son metas, y se miden en la fase 4. El README publica solo las que se midieron, con la fecha y el equipo.
+CI comprueba en cada cambio el peso de la web (NFR-05), la accesibilidad (NFR-06) y el aislamiento (NFR-08). Las demás son metas y se miden en la fase 4. El README publica solo lo que se midió, con la fecha y el equipo.
