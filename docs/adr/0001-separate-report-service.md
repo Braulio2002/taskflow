@@ -27,4 +27,4 @@ Un worker en Python con su propia base. El promedio de la pantalla es un dato vi
 - Dos lugares calculan el promedio. Para que nunca den cifras distintas, los dos pasan los mismos casos de `contracts/`.
 - Para un equipo pequeño y este tamaño, un solo programa bien dividido bastaría. La separación se paga porque el reto la pide y porque el reporte tiene otro ritmo de trabajo.
 
-**Evidencia:** pendiente. La prueba con el worker apagado va en la fase 3 (FR-15).
+**Evidencia:** `tests/infrastructure/restart.sh` apaga el worker, y mientras tanto se siguen creando tareas. `api/src/features/reports/tests/reports.integration.test.ts` comprueba que un reporte que nadie contesta falla a los 30 segundos; `request-report.use-case.test.ts`, en la misma carpeta, que entonces se puede pedir otro (FR-15), y `web/e2e/reports.spec.ts` lo recorre en la pantalla. La API y el worker pasan los mismos casos de `contracts/rules/average-resolution.json`.

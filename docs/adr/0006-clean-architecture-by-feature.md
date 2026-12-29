@@ -19,8 +19,8 @@ La API tiene reglas que importan: cuándo una sesión se renueva, cuántos inten
 Cada funcionalidad vive en `api/src/features/<feature>/` con cuatro capas. Las dependencias van hacia adentro: `presentation` e `infrastructure` conocen `application`, no se conocen entre sí, y `application` conoce `domain`.
 
 - **`domain`** son funciones y tipos puros. No importan ninguna librería, no leen el reloj y no crean identificadores.
-- **`application`** tiene un archivo por caso de uso y declara lo que necesita como interfaces, en `accounts.ports.ts`.
-- **`accounts.feature.ts`** es el único archivo que conoce todas las capas, y ahí se conectan.
+- **`application`** tiene un archivo por caso de uso y declara lo que necesita como interfaces, en `<feature>.ports.ts`.
+- **`<feature>.feature.ts`** es el único archivo de la funcionalidad que conoce todas sus capas, y ahí se conectan.
 
 `api/.dependency-cruiser.cjs` lo comprueba en cada cambio: un import en la dirección equivocada detiene el CI.
 
@@ -32,4 +32,4 @@ El worker lleva las mismas capas, pero sin carpeta de funcionalidades, porque ti
 - Cambiar Kysely o Fastify toca una capa y no las reglas.
 - Una pantalla simple pasa por más archivos. Se acepta porque las tareas y los reportes repiten la misma forma.
 
-**Evidencia:** `api/.dependency-cruiser.cjs` y las pruebas de `api/src/features/accounts/tests`.
+**Evidencia:** `api/.dependency-cruiser.cjs` y las pruebas de `api/src/features/*/tests`.

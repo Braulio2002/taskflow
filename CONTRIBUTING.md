@@ -15,12 +15,12 @@ Cómo se nombran, se ubican, se prueban y se guardan las cosas en TaskFlow. Casi
 api/                  Servicio A: cuentas, sesiones, tareas y pedidos de reporte (Node, TypeScript)
 worker/               Servicio B: mantiene una copia de las tareas y arma los reportes (Python)
 web/                  Servicio C: las pantallas (React)
-contracts/            Lo que los servicios se prometen: OpenAPI y esquemas de los eventos
+contracts/            Lo que los servicios se prometen: OpenAPI, esquemas de los eventos y casos del promedio
 database/             Migraciones SQL, una carpeta por base
 infrastructure/       PostgreSQL, RabbitMQ, Nginx y tareas puntuales
 scripts/              Los controles que se corren igual en tu equipo y en CI
 tests/                Pruebas del sistema completo y de las migraciones
-docs/                 Arquitectura, decisiones y guías
+docs/                 Requisitos, decisiones, glosario y excepciones
 ```
 
 Una carpeta se crea con su primer archivo: no hay carpetas vacías. Tampoco hay `helpers` ni `common`. `utils/` existe solo dentro de una feature de la web, con funciones puras en archivos que dicen lo que hacen, y nunca con un `utils.ts`.
@@ -31,7 +31,7 @@ Una carpeta se crea con su primer archivo: no hay carpetas vacías. Tampoco hay 
 |---|---|---|
 | `api/` | `src/features/<feature>/{domain,application,infrastructure,presentation}`, más `src/core` y `src/shared` | `presentation` e `infrastructure` → `application` → `domain`. Los puertos comunes, como el reloj, van en `shared/application` y se implementan en `core`. `domain` y `application` no importan `core`, y `core` no importa features |
 | `worker/` | `src/taskflow_worker/{domain,application,infrastructure}` | La misma regla. Tiene una sola feature, así que no lleva carpeta `features` |
-| `web/` | `src/{app,features,shared,styles}` y `src/features/<feature>/{pages,components,hooks,services,model,…}` | `app` → `features` → `shared`. Solo los `services` hablan con la API |
+| `web/` | `src/{app,features,shared,styles}` y `src/features/<feature>/{pages,components,hooks,services,model,…}`, más `src/assets`, con las imágenes, y `src/tests`, con la preparación común de las pruebas | `app` → `features` → `shared`. Solo los `services` hablan con la API |
 
 Una feature usa otra solo a través de su `index.ts`. Cada feature guarda sus pruebas en su carpeta `tests/`.
 
@@ -39,13 +39,13 @@ Una feature usa otra solo a través de su `index.ts`. Cada feature guarda sus pr
 
 | Qué | Forma | Ejemplo |
 |---|---|---|
-| Carpetas y archivos de TypeScript | `kebab-case`, con su papel como sufijo | `create-task.use-case.ts`, `task.repository.ts` |
+| Carpetas y archivos de TypeScript | `kebab-case`, con su papel como sufijo | `create-task.use-case.ts`, `kysely-task.repository.ts` |
 | Componentes de React y sus archivos | `PascalCase` | `TaskRow.tsx` |
 | Hooks | `use` + lo que hacen o entregan | `useSignOut.ts`, `useCountdown.ts` |
 | Archivos y funciones de Python | `snake_case` | `apply_event.py` |
 | Clases y tipos | `PascalCase` | `TaskRepository` |
-| Variables y funciones de TypeScript | `camelCase`; los booleanos empiezan con `is`, `has`, `can` o `should` | `hasActiveReport` |
-| Constantes | `UPPER_SNAKE_CASE` | `MAX_TITLE_LENGTH` |
+| Variables y funciones de TypeScript | `camelCase`; los booleanos empiezan con `is`, `has`, `can` o `should` | `isSameOrigin` |
+| Constantes | `UPPER_SNAKE_CASE` | `NAME_MAX_LENGTH` |
 | Tablas y columnas | `snake_case`, tablas en plural y claves foráneas `<entidad>_id` | `tasks.user_id` |
 | Índices y restricciones | `<tabla>_<qué>_idx`, `_key` si es único y `_check` si es una regla | `tasks_dates_order_check` |
 | Rutas de la API | Sustantivos en plural con guiones; campos JSON en `camelCase` | `PUT /api/v1/tasks/{id}/status` |
@@ -84,9 +84,9 @@ function revokeSession(session: Session, now: Date): Session {
 
 ## Pruebas
 
-- Si la prueba demuestra un requisito, su nombre empieza con él: `FR-08 rejects completing a pending task`, o `test_fr_12_…` en Python. La lista está en [`docs/requirements.md`](docs/requirements.md).
+- Si la prueba demuestra un requisito, su nombre empieza con él: `FR-08 completing twice at once leaves one event`, o `test_fr_12_…` en Python. La lista está en [`docs/requirements.md`](docs/requirements.md).
 - Una conducta por prueba: preparar, actuar, comprobar. Los datos salen de *builders* e incluyen tildes y emojis.
-- Las unitarias no tocan red ni base; solo la configuración, el contrato y el latido del worker usan archivos. Las de integración usan PostgreSQL y RabbitMQ reales.
+- Las unitarias no tocan red ni base; solo la configuración, el contrato, el latido y los archivos de reportes del worker usan el disco. Las de integración usan PostgreSQL y RabbitMQ reales.
 - Todo error corregido empieza con una prueba que falla.
 - Cobertura mínima: 80 % de líneas y ramas, y 90 % en el código nuevo.
 

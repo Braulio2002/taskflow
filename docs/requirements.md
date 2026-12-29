@@ -6,7 +6,7 @@ Cada requisito tiene un código. La prueba que lo demuestra empieza con él y lo
 
 Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 
-**Fuera, a propósito:** equipos y tareas compartidas, recuperar la contraseña por correo, modo oscuro, otros idiomas, app móvil nativa, un botón para eliminar la cuenta y un despliegue real en AWS. Quien quiera eliminar su cuenta lo solicita, y se atiende con un procedimiento que borra sus datos y avisa al worker con `account.deleted`.
+**Fuera, a propósito:** equipos y tareas compartidas, recuperar la contraseña por correo, modo oscuro, otros idiomas, app móvil nativa, un botón para eliminar la cuenta y un despliegue real en AWS. Quien quiera eliminar su cuenta lo solicita. El worker ya borra lo suyo al recibir `account.deleted`; el procedimiento que borra la cuenta en la API y envía ese aviso se escribe en la fase 6.
 
 ## Requisitos funcionales
 
@@ -29,7 +29,7 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 | FR-15 Sin respuesta | A los 30 segundos figura como fallido y se puede pedir otro | Muestra el código y «Generar otra vez» |
 | FR-16 Desactualizado | Informa cuántas tareas cambiaron después | «Cambiaste 2 tareas después de este reporte» |
 | FR-17 Descarga | CSV con tildes correctas, en columnas en Excel de Perú, y `=1+1` no se ejecuta como fórmula | Avisa si falla y deja reintentar |
-| FR-18 Estados | No aplica | Toda vista con datos tiene carga, vacío, error con código y éxito |
+| FR-18 Estados | Sin la API o sin su base, la respuesta es `503` con su código y `Retry-After` | Toda vista con datos tiene carga, vacío, error con código y éxito |
 | FR-19 Arranque | Desde un clon limpio, un solo comando deja todo funcionando | Responde en el puerto 8080 |
 
 ## Reglas de negocio
@@ -60,4 +60,4 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 | NFR-07 | Primer arranque en un equipo limpio | Menos de 5 minutos y menos de 2 GB de memoria, en Intel y en ARM | CI, sin caché |
 | NFR-08 | Aislamiento entre servicios | Cada uno lee solo sus claves y entra solo a su base y a sus colas | `tests/infrastructure/check.sh` |
 
-CI comprueba en cada cambio el peso de la web (NFR-05), la accesibilidad (NFR-06) y el aislamiento (NFR-08). Las demás son metas y se miden en la fase 4. El README publica solo lo que se midió, con la fecha y el equipo.
+CI comprueba en cada cambio el peso de la web (NFR-05), la accesibilidad (NFR-06), el aislamiento (NFR-08) y la parte del worker en NFR-03 y NFR-04. Las demás son metas y se miden en la fase 4, igual que esas dos con el sistema completo. El README publica solo lo que se midió, con la fecha y el equipo.

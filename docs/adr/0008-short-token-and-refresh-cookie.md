@@ -16,7 +16,7 @@ El reto pide JWT. Un JWT no se puede anular: sirve hasta que vence. Si dura much
 
 ## Decisión
 
-- **Token de acceso:** un JWT de 15 minutos. La web lo tendrá solo en memoria.
+- **Token de acceso:** un JWT de 15 minutos. La web lo tiene solo en memoria.
 - **Token de renovación:** 30 días, al azar, en una cookie `httpOnly`, `SameSite=Strict` y limitada a `/api/v1/sessions`. En la base se guarda su hash.
 - **Rotación:** cada renovación entrega un token nuevo y gasta el anterior. Si llega uno gastado, alguien pudo copiarlo, y la sesión se cierra para los dos.
 - **Margen de 30 segundos:** al recargar dos veces seguidas, la segunda petición sale con el token anterior. Dentro de ese margen se acepta y también recibe una cookie nueva.

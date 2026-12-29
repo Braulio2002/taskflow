@@ -11,14 +11,15 @@ La pantalla está en español y el código en inglés. Esta tabla une los dos, p
 | En curso | `in_progress` | Empezada |
 | Completada | `completed` | Terminada |
 | Empezar | `start` | De pendiente a en curso |
-| Volver a pendientes | `move back` | De en curso a pendiente. Borra la fecha de inicio |
+| Volver a pendientes | `return to pending` | De en curso a pendiente. Borra la fecha de inicio |
 | Completar | `complete` | De en curso a completada |
 | Reabrir, Deshacer | `reopen` | De completada a en curso. Borra la fecha de fin |
-| Espera | `waiting time` | Desde que se creó, mientras sigue pendiente |
+| Espera | `elapsed time` | Desde que se creó, mientras sigue pendiente |
 | Lleva | `elapsed time` | Desde que se empezó, mientras sigue en curso |
 | Tardó | `resolution time` | Desde que se creó hasta que se completó |
 | Tu promedio | `average resolution` | Promedio de `resolution time` de las completadas |
 | Reporte | `report` | Foto de las tareas en un momento, con cifras y archivo |
+| Generando, listo, falló | `in_progress`, `ready`, `failed` | En qué va un reporte. A los 30 segundos sin respuesta cuenta como fallido |
 | Cambiaste N tareas después | `changed tasks` | Tareas distintas que cambiaron después del reporte |
 | Código del error (`7F3A-91C2`) | `correlationId` | Inicio del identificador que une todo lo que pasó con esa acción. Es un UUID v4: en un v7 el inicio es la hora y se repetiría |
 

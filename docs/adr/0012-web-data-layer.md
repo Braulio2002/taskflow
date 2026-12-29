@@ -27,6 +27,6 @@ En una web, casi todo lo que parece estado es una copia de algo que está en el 
 
 - Lo que una persona vio no aparece en la sesión de otra.
 - El linter y `web/.dependency-cruiser.cjs` cuidan los límites: una funcionalidad no entra en otra, y lo compartido no conoce a ninguna.
-- La web pesa 142 kB comprimidos, tanto al abrir el ingreso como al abrir las tareas, contra un límite de 150 (NFR-05). Para lograrlo se usa la versión reducida de Zod, y el formulario de una tarea, que tiene dos campos, no carga la librería de formularios del ingreso: con ella serían 155.
+- La web pesa 143 kB comprimidos al abrir el ingreso, 145 al abrir las tareas y 137 al abrir el reporte, contra un límite de 150 (NFR-05). Para lograrlo se usa la versión reducida de Zod, y el formulario de una tarea, que tiene dos campos, no carga la librería de formularios del ingreso: con ella se pasaría del límite.
 
 **Evidencia:** `web/src/app/tests/session.test.tsx`, `web/src/features/accounts/tests/session.store.test.ts`, `web/src/features/accounts/tests/private-api.test.ts` y `web/.size-limit.json`.
