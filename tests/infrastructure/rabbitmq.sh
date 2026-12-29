@@ -23,13 +23,15 @@ enters_with() {
 
 expect_equal "NFR-08 the API secret opens RabbitMQ" "yes" "$(enters_with taskflow_api api)"
 expect_equal "NFR-08 the worker secret opens RabbitMQ" "yes" "$(enters_with taskflow_worker worker)"
+expect_equal "NFR-08 the operator secret opens RabbitMQ" "yes" "$(enters_with taskflow_operator operator)"
 expect_equal "NFR-08 the worker secret does not open the API account" "no" "$(enters_with taskflow_api worker)"
 
-expect_equal "NFR-08 RabbitMQ has two users and no guest" "taskflow_api taskflow_worker" \
+expect_equal "NFR-08 RabbitMQ has three users and no guest" "taskflow_api taskflow_operator taskflow_worker" \
   "$(rabbitmq list_users --no-table-headers | cut -f 1 | sort | xargs)"
 # Después del usuario va qué puede configurar, escribir y leer.
 expect_equal "NFR-08 each service only writes and reads what is its own" \
   'taskflow_api ^$ ^taskflow\.events$ ^api\.results$
+taskflow_operator ^$ ^$ ^(worker\.events|api\.results)\.dead$
 taskflow_worker ^$ ^taskflow\.results$ ^worker\.events$' \
   "$(rabbitmq list_permissions --vhost taskflow --no-table-headers | tr '\t' ' ' | sort)"
 expect_equal "NFR-08 only the port that asks for a user is open to the network" ":::5672" \

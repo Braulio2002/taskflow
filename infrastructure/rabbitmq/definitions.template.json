@@ -11,6 +11,12 @@
       "password_hash": "${WORKER_HASH}",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
       "tags": []
+    },
+    {
+      "name": "taskflow_operator",
+      "password_hash": "${OPERATOR_HASH}",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
     }
   ],
   "vhosts": [{ "name": "taskflow" }],
@@ -28,6 +34,13 @@
       "configure": "^$",
       "write": "^taskflow\\.results$",
       "read": "^worker\\.events$"
+    },
+    {
+      "user": "taskflow_operator",
+      "vhost": "taskflow",
+      "configure": "^$",
+      "write": "^$",
+      "read": "^(worker\\.events|api\\.results)\\.dead$"
     }
   ],
   "topic_permissions": [],

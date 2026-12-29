@@ -61,10 +61,11 @@ create_rabbitmq_definitions() {
   target=/secrets/rabbitmq/definitions.json
   api_hash=$(rabbitmq_hash rabbitmq_api)
   worker_hash=$(rabbitmq_hash rabbitmq_worker)
-  if [ "${#api_hash}" -ne 48 ] || [ "${#worker_hash}" -ne 48 ]; then
-    fail "could not hash the RabbitMQ secrets"
-  fi
-  sed -e "s|[$]{API_HASH}|$api_hash|" -e "s|[$]{WORKER_HASH}|$worker_hash|" \
+  operator_hash=$(rabbitmq_hash rabbitmq_operator)
+  for hash in "$api_hash" "$worker_hash" "$operator_hash"; do
+    [ "${#hash}" -eq 48 ] || fail "could not hash the RabbitMQ secrets"
+  done
+  sed -e "s|[$]{API_HASH}|$api_hash|" -e "s|[$]{WORKER_HASH}|$worker_hash|" -e "s|[$]{OPERATOR_HASH}|$operator_hash|" \
     /templates/definitions.template.json > "$target.new"
   chown "$RABBITMQ_USER_ID" "$target.new"
   chmod 0400 "$target.new"
@@ -72,7 +73,7 @@ create_rabbitmq_definitions() {
 }
 
 for name in postgres_admin postgres_migrations postgres_api postgres_worker \
-  rabbitmq_api rabbitmq_worker jwt_signing_key; do
+  rabbitmq_api rabbitmq_worker rabbitmq_operator jwt_signing_key; do
   create_original "$name"
 done
 
@@ -86,9 +87,11 @@ deliver rabbitmq_api api rabbitmq_password "$API_USER_ID"
 deliver jwt_signing_key api jwt_signing_key "$API_USER_ID"
 deliver postgres_worker worker postgres_password "$WORKER_USER_ID"
 deliver rabbitmq_worker worker rabbitmq_password "$WORKER_USER_ID"
+# La tarea que mira los mensajes muertos corre con la imagen del worker, pero con su propia clave.
+deliver rabbitmq_operator operator rabbitmq_password "$WORKER_USER_ID"
 create_rabbitmq_definitions
 
-for service in postgres rabbitmq api worker tools; do
+for service in postgres rabbitmq api worker operator tools; do
   chmod 0755 "/secrets/$service"
 done
 

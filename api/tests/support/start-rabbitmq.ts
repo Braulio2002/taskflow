@@ -32,7 +32,9 @@ async function createDefinitions(passwords: Record<TestUser, string>): Promise<s
   const template = await readFile(new URL('definitions.template.json', FOLDER), 'utf8');
   const withHashes = template
     .replace('${API_HASH}', hashOf(passwords.api))
-    .replace('${WORKER_HASH}', hashOf(passwords.worker));
+    .replace('${WORKER_HASH}', hashOf(passwords.worker))
+    // Ninguna prueba de la API usa esta cuenta: queda con una clave que nadie conoce.
+    .replace('${OPERATOR_HASH}', hashOf(randomBytes(16).toString('hex')));
   const definitions = JSON.parse(withHashes) as Definitions;
   definitions.users.push({
     name: 'tests',

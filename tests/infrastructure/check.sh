@@ -53,7 +53,7 @@ network=$!
 # De las claves se listan el nombre, el dueño y los permisos, nunca el contenido.
 docker compose run --rm --no-deps -T --entrypoint sh secrets -c '
   cd /secrets
-  stat -c "%n %u:%g %a" postgres/* rabbitmq/* api/* worker/* tools/*
+  stat -c "%n %u:%g %a" postgres/* rabbitmq/* api/* worker/* operator/* tools/*
   echo "reports $(stat -c "%u:%g %a" /reports)"
   for file in originals/*; do echo "$file $(wc -c < "$file")"; done
   while read -r original copy; do
@@ -63,6 +63,7 @@ postgres_api api/postgres_password
 postgres_worker worker/postgres_password
 rabbitmq_api api/rabbitmq_password
 rabbitmq_worker worker/rabbitmq_password
+rabbitmq_operator operator/rabbitmq_password
 jwt_signing_key api/jwt_signing_key
 PAIRS' > "$ANSWERS/secrets" 2> "$ANSWERS/secrets.log" || true
 
@@ -74,6 +75,7 @@ api/postgres_password 1000:1000 400
 api/rabbitmq_password 1000:1000 400
 worker/postgres_password 10001:10001 400
 worker/rabbitmq_password 10001:10001 400
+operator/rabbitmq_password 10001:10001 400
 tools/postgres_admin 10002:10002 400
 tools/postgres_api 10002:10002 400
 tools/postgres_migrations 10002:10002 400
@@ -85,6 +87,7 @@ originals/postgres_api 64
 originals/postgres_migrations 64
 originals/postgres_worker 64
 originals/rabbitmq_api 64
+originals/rabbitmq_operator 64
 originals/rabbitmq_worker 64" "$(cat "$ANSWERS/secrets")"
 
 # Cada script termina con la cantidad de comprobaciones que fallaron.

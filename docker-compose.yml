@@ -32,6 +32,7 @@ services:
       - secrets_rabbitmq:/secrets/rabbitmq
       - secrets_api:/secrets/api
       - secrets_worker:/secrets/worker
+      - secrets_operator:/secrets/operator
       - secrets_tools:/secrets/tools
       - reports_data:/reports
 
@@ -216,6 +217,7 @@ volumes:
   secrets_rabbitmq:
   secrets_api:
   secrets_worker:
+  secrets_operator:
   secrets_tools:
   postgres_data:
   rabbitmq_data:
