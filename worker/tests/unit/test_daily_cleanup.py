@@ -6,7 +6,7 @@ import pytest
 
 from support.logs import is_reported, reports
 from taskflow_worker.application.copy_store import CopyStoreUnavailableError
-from taskflow_worker.application.report_files import ReportFilesError
+from taskflow_worker.application.report_files import ReportFilesUnavailableError
 from taskflow_worker.infrastructure import daily_cleanup
 from taskflow_worker.infrastructure.daily_cleanup import cleaning_every_day
 
@@ -43,7 +43,7 @@ async def test_it_cleans_as_soon_as_it_starts(caplog: pytest.LogCaptureFixture) 
 
 
 @pytest.mark.usefixtures("without_waiting")
-@pytest.mark.parametrize("error", [ReportFilesError(), CopyStoreUnavailableError(), KeyError()])
+@pytest.mark.parametrize("error", [ReportFilesUnavailableError(), CopyStoreUnavailableError(), KeyError()])
 async def test_a_failure_is_reported_and_does_not_prevent_the_next_one(
     error: Exception, caplog: pytest.LogCaptureFixture
 ) -> None:

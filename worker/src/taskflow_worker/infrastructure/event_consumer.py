@@ -7,7 +7,7 @@ from contextlib import AbstractAsyncContextManager, suppress
 from aio_pika.abc import AbstractIncomingMessage
 
 from taskflow_worker.application.answers import AnswersUnavailableError
-from taskflow_worker.application.report_files import ReportFilesError
+from taskflow_worker.application.report_files import ReportFilesUnavailableError
 from taskflow_worker.application.unavailable import UnavailableError
 from taskflow_worker.infrastructure.backoff import Backoff
 from taskflow_worker.infrastructure.event_handler import EventHandler
@@ -127,7 +127,7 @@ def _problem_of(error: UnavailableError) -> str:
     match error:
         case AnswersUnavailableError():
             return "RabbitMQ did not confirm an answer"
-        case ReportFilesError():
+        case ReportFilesUnavailableError():
             return "the reports folder is not available"
         case _:
             return "the database is not available"

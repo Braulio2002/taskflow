@@ -14,7 +14,7 @@ from taskflow_worker.application.answers import (
 )
 from taskflow_worker.application.apply_event import Applied
 from taskflow_worker.application.generate_report import RequestExpired
-from taskflow_worker.application.report_files import ReportFilesError
+from taskflow_worker.application.report_files import ReportFilesUnavailableError
 from taskflow_worker.domain.event import Event, TaskSaved
 from taskflow_worker.domain.owner_copy import Outcome, OwnerCopy
 from taskflow_worker.infrastructure.csv_format import CsvFormat
@@ -95,7 +95,7 @@ async def test_fr_15_a_request_that_nobody_waits_for_is_not_answered(
     assert (worker.answers.sent, worker.files.contents, last_sequence(worker)) == ([], {}, sequence)
 
 
-@pytest.mark.parametrize("cause", [ReportFilesError(), ValueError()])
+@pytest.mark.parametrize("cause", [ReportFilesUnavailableError(), ValueError()])
 async def test_a_report_that_cannot_be_generated_is_answered_at_once(worker: InMemoryWorker, cause: Exception) -> None:
     worker.files.failure = cause
 
@@ -139,7 +139,7 @@ async def test_another_request_is_calculated_again(worker: InMemoryWorker) -> No
 
 async def test_a_retry_after_a_failure_tries_to_write_the_files_again(worker: InMemoryWorker) -> None:
     asked = request()
-    worker.files.failure, worker.answers.failure = ReportFilesError(), AnswersUnavailableError()
+    worker.files.failure, worker.answers.failure = ReportFilesUnavailableError(), AnswersUnavailableError()
     with pytest.raises(AnswersUnavailableError):
         await worker.apply_event(asked)
     worker.files.failure, worker.answers.failure = None, None
@@ -186,7 +186,7 @@ async def test_the_files_taken_back_are_written_again_in_the_next_attempt(
 
 
 async def test_a_request_registers_the_owner_of_its_files(worker: InMemoryWorker) -> None:
-    worker.files.failure = ReportFilesError()
+    worker.files.failure = ReportFilesUnavailableError()
 
     await worker.apply_event(request())
 

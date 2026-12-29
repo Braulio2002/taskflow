@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -15,7 +16,9 @@ def a_report(*tasks: TaskCopy, report_id: UUID = REPORT, time_zone: ZoneInfo = L
     return Report.of(tasks, report_id=report_id, time_zone=time_zone, calculated_at=CALCULATED_AT)
 
 
-def a_request(
-    report_id: UUID = REPORT, expires_at: datetime = CALCULATED_AT + timedelta(seconds=30)
-) -> ReportRequested:
-    return ReportRequested(report_id, "America/Lima", expires_at)
+def a_request(report_id: UUID = REPORT) -> ReportRequested:
+    return ReportRequested(report_id, "America/Lima", expires_at=CALCULATED_AT + timedelta(seconds=30))
+
+
+def names_in(folder: Path) -> list[str]:
+    return sorted(path.name for path in folder.iterdir())

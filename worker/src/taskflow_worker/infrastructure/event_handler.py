@@ -89,4 +89,5 @@ def _log_result(applied: Applied, fields: dict[str, object]) -> None:
             assert_never(applied.outcome)
     if isinstance(applied.report, RequestExpired):
         # Las demás respuestas las registra quien las envía. Un intento anterior sí pudo generar el reporte.
-        logger.warning("the request had expired: this attempt generated nothing", extra=fields)
+        extra = {**fields, "reportId": applied.report.report_id}
+        logger.warning("the request had expired: this attempt generated nothing", extra=extra)

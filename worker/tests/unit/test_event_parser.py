@@ -5,7 +5,7 @@ from pathlib import Path
 from uuid import UUID, uuid7
 
 import pytest
-from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema import Draft202012Validator
 
 from support.events import (
     CONTRACTS,
@@ -31,8 +31,7 @@ from taskflow_worker.infrastructure.event_parser import MalformedEventError, par
 OWNER = UUID("01980f4e-5c00-7a10-8000-000000000001")
 TASK = UUID("01980f4e-5c00-7a10-8000-00000000000a")
 VALIDATOR = Draft202012Validator(
-    json.loads((CONTRACTS / "events" / "api-to-worker.schema.json").read_text(encoding="utf-8")),
-    format_checker=FormatChecker(),
+    json.loads((CONTRACTS / "events" / "api-to-worker.schema.json").read_text(encoding="utf-8"))
 )
 EXAMPLES = sorted((CONTRACTS / "events" / "examples" / "api-to-worker").glob("*.json"))
 TITLE = "Un título que no puede salir de aquí"

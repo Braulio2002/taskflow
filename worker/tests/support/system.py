@@ -193,14 +193,14 @@ class System:
             await migrations.close()
 
     @asynccontextmanager
-    async def without_access_to_the_reports(self) -> AsyncIterator[None]:
-        """Como una base a la que le falta la migración de esa tabla."""
+    async def without_permission(self, permission: str, table: str) -> AsyncIterator[None]:
+        """Le quita al worker un permiso sobre una tabla: la base contesta, pero rechaza lo que lo necesite."""
         migrations = await connect(self.services.database_for("migrations"))
-        await migrations.execute("REVOKE SELECT ON report_files FROM taskflow_worker")
+        await migrations.execute(f"REVOKE {permission} ON {table} FROM taskflow_worker")
         try:
             yield
         finally:
-            await migrations.execute("GRANT SELECT ON report_files TO taskflow_worker")
+            await migrations.execute(f"GRANT {permission} ON {table} TO taskflow_worker")
             await migrations.close()
 
     async def add_tasks(self, owner_id: UUID, count: int) -> None:

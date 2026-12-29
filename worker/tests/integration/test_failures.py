@@ -1,22 +1,18 @@
 import asyncio
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Callable
 from itertools import cycle
 from uuid import uuid7
 
 import pytest
 
-from support.containers import connect
 from support.events import a_task, an_owner, task_event
-from support.logs import is_reported, reports
+from support.logs import NO_DATABASE, NOT_APPLIED, is_reported, reports
 from support.network_link import NetworkLink
 from support.system import Copy, System
 from taskflow_worker.infrastructure import event_consumer, postgres_copy_store, rabbitmq
 
 MORE_THAN_THE_THREE_ATTEMPTS = 4
-NO_DATABASE = "the database is not available"
 NO_RABBITMQ = "RabbitMQ is not available"
-NOT_APPLIED = "could not apply the event: it will be tried again"
 LONGEST_FIRST_WAIT_MS = 200
 
 type Link = Callable[[System], NetworkLink]
@@ -31,18 +27,6 @@ def to_rabbitmq(system: System) -> NetworkLink:
 
 
 PROBLEMS: dict[Link, str] = {to_the_database: NO_DATABASE, to_rabbitmq: NO_RABBITMQ}
-
-
-@asynccontextmanager
-async def without_permission_to_save(system: System) -> AsyncIterator[None]:
-    """La base contesta a la comprobación, pero rechaza cada cambio."""
-    migrations = await connect(system.services.database_for("migrations"))
-    await migrations.execute("REVOKE UPDATE ON owners FROM taskflow_worker")
-    try:
-        yield
-    finally:
-        await migrations.execute("GRANT UPDATE ON owners TO taskflow_worker")
-        await migrations.close()
 
 
 async def test_fr_12_giving_a_message_back_many_times_spends_no_attempt_and_keeps_the_order(
@@ -118,7 +102,7 @@ async def test_a_database_that_refuses_every_change_is_tried_less_and_less(
     monkeypatch.setattr(event_consumer, "_IDLE_SECONDS", 60)
     owner_id = uuid7()
     await system.queues.publish(task_event(owner_id, 1, a_task("A")))
-    async with without_permission_to_save(system), system.worker() as worker:
+    async with system.without_permission("UPDATE", "owners"), system.worker() as worker:
         await is_reported(caplog, NO_DATABASE, times=4)
         was_beating = worker.heartbeat.exists()
 

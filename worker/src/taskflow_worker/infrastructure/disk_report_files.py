@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import UUID
 
-from taskflow_worker.application.report_files import ReportFilesError
+from taskflow_worker.application.report_files import ReportFilesUnavailableError
 from taskflow_worker.domain.report import Report
 from taskflow_worker.infrastructure.csv_format import CsvFormat
 from taskflow_worker.infrastructure.json_format import JsonFormat
@@ -108,4 +108,4 @@ def _disk_failures() -> Iterator[None]:
     try:
         yield
     except OSError as error:
-        raise ReportFilesError from error
+        raise ReportFilesUnavailableError from error

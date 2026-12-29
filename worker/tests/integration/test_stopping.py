@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import pytest
 
 from support.events import a_task, an_owner, task_event
-from support.logs import is_reported
+from support.logs import NO_DATABASE, is_reported
 from support.system import Copy, System
 from taskflow_worker import __main__ as worker
 from taskflow_worker.infrastructure import backoff
@@ -48,7 +48,7 @@ async def test_sigterm_also_stops_a_worker_that_is_waiting_for_its_services(
     monkeypatch.setattr(backoff, "_MAX_DELAY_SECONDS", 60)
     system.database_link.cut()
     async with running(system) as task:
-        await is_reported(caplog, "the database is not available")
+        await is_reported(caplog, NO_DATABASE)
         signal.raise_signal(signal.SIGTERM)
 
         async with asyncio.timeout(5):

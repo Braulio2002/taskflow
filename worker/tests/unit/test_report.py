@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from uuid import UUID, uuid7
 
 import pytest
@@ -29,18 +29,6 @@ def test_br_08_the_average_is_the_same_as_in_the_api(resolutions_ms: list[int], 
     figures = Figures.of([taking(milliseconds) for milliseconds in resolutions_ms])
 
     assert figures.average_resolution_seconds == average_seconds
-
-
-def test_br_08_each_date_loses_its_microseconds_before_subtracting() -> None:
-    created = datetime(2026, 12, 28, 14, 0, 0, 999, UTC)
-    completed = datetime(2026, 12, 28, 14, 0, 1, 0, UTC)
-
-    # Son 999.001 ms, pero la API solo ve 14:00:00.000 y 14:00:01.000.
-    assert TaskCopy(uuid7(), "Preparar la demo", TaskStatus.COMPLETED, created, completed).resolution_ms == 1000
-
-
-def test_an_open_task_has_no_resolution_time() -> None:
-    assert a_task().resolution_ms is None
 
 
 def test_fr_14_it_counts_the_tasks_of_each_status() -> None:

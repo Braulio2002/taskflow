@@ -69,7 +69,7 @@
             },
             "calculatedAt": {
               "$ref": "#/$defs/instant",
-              "description": "Cuándo terminó de calcular, antes de escribir los archivos"
+              "description": "Cuándo empezó a calcular: con las tareas ya leídas y antes de escribir los archivos"
             },
             "counts": {
               "type": "object",

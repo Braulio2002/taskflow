@@ -9,10 +9,10 @@ from uuid import UUID, uuid7
 import pytest
 
 from support.events import a_task, an_owner, envelope, request_event, snapshot_event, task_event
-from support.logs import is_reported, reports
+from support.logs import NOT_CONFIRMED, is_reported, reports
+from support.reports import names_in
 from support.system import Copy, System
 
-NOT_CONFIRMED = "RabbitMQ did not confirm an answer"
 NO_FOLDER = "the reports folder is not available"
 
 
@@ -20,10 +20,6 @@ async def ask(system: System, owner_id: UUID, sequence: int) -> UUID:
     report_id = uuid7()
     await system.queues.publish(request_event(owner_id, sequence, report_id))
     return report_id
-
-
-def names_in(folder: Path) -> list[str]:
-    return sorted(path.name for path in folder.iterdir())
 
 
 def files_of(report_id: UUID) -> list[str]:

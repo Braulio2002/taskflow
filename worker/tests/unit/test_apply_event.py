@@ -10,7 +10,7 @@ from support.events import a_task, an_event, an_owner
 from support.in_memory_copy_store import InMemoryCopyStore
 from support.in_memory_worker import InMemoryWorker
 from support.reports import a_request
-from taskflow_worker.application.report_files import ReportFilesError
+from taskflow_worker.application.report_files import ReportFilesUnavailableError
 from taskflow_worker.domain.event import (
     AccountDeleted,
     Change,
@@ -159,9 +159,9 @@ async def test_an_account_stays_until_its_files_can_be_deleted() -> None:
     worker = InMemoryWorker()
     requested, deleted = numbered([a_request(), AccountDeleted()])
     await worker.apply_event(requested)
-    worker.files.failure = ReportFilesError()
+    worker.files.failure = ReportFilesUnavailableError()
 
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await worker.apply_event(deleted)
 
     assert worker.store.owners[OWNER].last_sequence == 1

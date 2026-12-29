@@ -105,7 +105,8 @@ async def test_an_account_that_cannot_enter_finds_the_database_unavailable(syste
 async def test_without_access_to_the_reports_the_database_is_unavailable(
     system: System, store: PostgresCopyStore
 ) -> None:
-    async with system.without_access_to_the_reports():
+    # Como una base a la que le falta la migración de esa tabla.
+    async with system.without_permission("SELECT", "report_files"):
         with pytest.raises(CopyStoreUnavailableError):
             await store.check()
 

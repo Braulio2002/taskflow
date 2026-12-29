@@ -11,7 +11,7 @@ import pytest
 from support.events import a_task, an_owner, request_event, task_event
 from support.in_memory_copy_store import InMemoryCopyStore
 from support.in_memory_worker import InMemoryWorker
-from support.logs import is_reported, reports
+from support.logs import NO_DATABASE, NOT_APPLIED, NOT_CONFIRMED, is_reported, reports
 from support.recorded_answers import RecordedAnswers
 from support.reports import CALCULATED_AT
 from support.scripted_queue import ScriptedQueue
@@ -23,9 +23,6 @@ from taskflow_worker.infrastructure.event_consumer import EventConsumer
 from taskflow_worker.infrastructure.event_handler import EventHandler
 from taskflow_worker.infrastructure.heartbeat import Heartbeat
 
-NO_DATABASE = "the database is not available"
-NOT_CONFIRMED = "RabbitMQ did not confirm an answer"
-NOT_APPLIED = "could not apply the event: it will be tried again"
 OWNER = uuid7()
 EVENT = task_event(OWNER, 1, a_task())
 
@@ -312,11 +309,12 @@ async def test_a_request_without_a_confirmed_answer_is_given_back_after_ten_minu
 async def test_fr_15_an_expired_request_is_named_and_leaves_the_queue(
     worker: ScriptedWorker, caplog: pytest.LogCaptureFixture
 ) -> None:
-    expired = request_event(OWNER, 1, uuid7(), expires_at=CALCULATED_AT)
+    report_id = uuid7()
+    expired = request_event(OWNER, 1, report_id, expires_at=CALCULATED_AT)
     async with worker.running():
         await worker.is_open()
         await worker.queue.deliver(expired)
         await worker.answers_are("ack")
 
     [report] = reports(caplog, "the request had expired: this attempt generated nothing")
-    assert (str(report["eventId"]), worker.answers.sent) == (expired["id"], [])
+    assert (str(report["eventId"]), report["reportId"], worker.answers.sent) == (expired["id"], report_id, [])

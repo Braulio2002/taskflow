@@ -15,8 +15,8 @@ import pytest
 
 from support.events import a_task
 from support.in_memory_report_files import InMemoryReportFiles
-from support.reports import CALCULATED_AT, a_report
-from taskflow_worker.application.report_files import ReportFiles, ReportFilesError
+from support.reports import CALCULATED_AT, a_report, names_in
+from taskflow_worker.application.report_files import ReportFiles, ReportFilesUnavailableError
 from taskflow_worker.domain.report import Report
 from taskflow_worker.infrastructure.csv_format import CsvFormat
 from taskflow_worker.infrastructure.disk_report_files import DiskReportFiles
@@ -136,10 +136,6 @@ async def test_only_what_is_older_than_the_limit_is_deleted(storage: Storage) ->
     assert (deleted, sorted(storage.contents())) == (2, [f"{on_the_limit}.csv", f"{on_the_limit}.json"])
 
 
-def names_in(folder: Path) -> list[str]:
-    return sorted(path.name for path in folder.iterdir())
-
-
 def leave_a_file(folder: Path, name: str) -> None:
     (folder / name).touch()
 
@@ -151,7 +147,7 @@ def without_space(_: int) -> None:
 async def test_a_full_disk_leaves_nothing_behind(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "fsync", without_space)
 
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await DiskReportFiles(tmp_path).write(a_report())
 
     assert names_in(tmp_path) == []
@@ -167,7 +163,7 @@ async def test_a_failure_between_the_two_names_leaves_neither(tmp_path: Path, mo
 
     monkeypatch.setattr(Path, "replace", fail_with_json)
 
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await DiskReportFiles(tmp_path).write(a_report())
 
     assert names_in(tmp_path) == []
@@ -180,7 +176,7 @@ async def test_a_failed_repetition_keeps_the_files_that_were_already_announced(
     await files.write(announced)
     monkeypatch.setattr(os, "fsync", without_space)
 
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await files.write(announced)
 
     assert names_in(tmp_path) == [f"{announced.id}.csv", f"{announced.id}.json"]
@@ -239,11 +235,11 @@ async def test_a_file_that_is_not_a_report_is_never_deleted(tmp_path: Path) -> N
 async def test_a_missing_folder_is_reported(tmp_path: Path) -> None:
     files = DiskReportFiles(tmp_path / "missing")
 
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await files.write(a_report())
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await files.delete([uuid7()])
-    with pytest.raises(ReportFilesError):
+    with pytest.raises(ReportFilesUnavailableError):
         await files.delete_older_than(CALCULATED_AT)
 
 

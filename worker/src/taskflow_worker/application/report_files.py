@@ -7,7 +7,7 @@ from taskflow_worker.application.unavailable import UnavailableError
 from taskflow_worker.domain.report import Report
 
 
-class ReportFilesError(UnavailableError):
+class ReportFilesUnavailableError(UnavailableError):
     """No se puede leer o escribir donde se guardan los reportes."""
 
 

@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from support.events import a_task, an_owner, task_event
-from support.logs import is_reported
+from support.logs import NO_DATABASE, is_reported
 from support.system import Copy, System
 from taskflow_worker.infrastructure import event_consumer
 
@@ -44,7 +44,7 @@ async def test_fr_12_a_worker_that_loses_its_database_for_a_moment_keeps_its_tur
                 await system.queues.publish(task_event(owner_id, 2, a_task("B")), task_event(owner_id, 3, a_task("C")))
                 await system.is_blocked()
                 system.database_link.cut()
-                await is_reported(caplog, "the database is not available")
+                await is_reported(caplog, NO_DATABASE)
             # El segundo tiene su base y nada que hacer. Si tomara el evento 3, lo guardaría aquí, antes que el 2.
             await second.starts_consuming()
             system.database_link.restore()

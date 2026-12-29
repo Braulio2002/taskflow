@@ -68,9 +68,9 @@ max-nested-blocks = 3
 
 [tool.ruff.lint.per-file-ignores]
 "src/taskflow_worker/infrastructure/*" = ["TID251"]
-# S101: pytest comprueba con assert. S311: el azar de las pruebas no protege nada. PLR2004: un número suelto en una
-# comprobación se entiende mejor que una constante lejos de ella.
-"tests/*" = ["PLR2004", "S101", "S311", "TID251"]
+# S101: pytest comprueba con assert. PLR2004: un número suelto en una comprobación se entiende mejor que una constante
+# lejos de ella.
+"tests/*" = ["PLR2004", "S101", "TID251"]
 
 [tool.mypy]
 strict = true
