@@ -1,8 +1,15 @@
 import { screen } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { http, HttpResponse } from 'msw/http';
+import { beforeEach, expect, test } from 'vitest';
+import { api, marisol, sessionOf } from '../../tests/api.ts';
 import { openApp } from './support/render-app.tsx';
 
 const tasksPage = () => screen.findByRole('heading', { name: 'Escribe tu primera tarea' });
+
+beforeEach(() => {
+  localStorage.setItem('taskflow.session', marisol.id);
+  api.use(http.post('/api/v1/sessions/current/tokens', () => HttpResponse.json(sessionOf(marisol))));
+});
 
 test('the address without a page opens the tasks', async () => {
   const { address } = openApp('/');

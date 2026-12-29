@@ -18,19 +18,26 @@
     "check:styles": "stylelint \"src/**/*.css\"",
     "check:layers": "depcruise src",
     "check:unused": "knip",
-    "test": "vitest run --coverage"
+    "check:size": "size-limit",
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
+    "@hookform/resolvers": "7.0.16",
     "@tanstack/react-query": "5.108.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
     "react-router": "8.5.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@phosphor-icons/core": "2.1.1",
+    "@playwright/test": "1.65.2",
+    "@size-limit/file": "14.3.0",
     "@tanstack/eslint-plugin-query": "5.108.7",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
@@ -47,10 +54,12 @@
     "eslint-plugin-jsx-a11y-x": "0.2.1",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-sonarjs": "4.2.3",
+    "fast-check": "4.11.0",
     "jsdom": "29.1.1",
     "knip": "6.56.0",
     "msw": "3.0.10",
     "prettier": "3.10.2",
+    "size-limit": "14.3.0",
     "stylelint": "17.16.0",
     "stylelint-config-standard": "40.0.0",
     "typescript": "6.0.3",
@@ -58,5 +67,8 @@
     "vite": "8.4.2",
     "vite-plugin-svgr": "5.2.0",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "$@playwright/test"
   }
 }

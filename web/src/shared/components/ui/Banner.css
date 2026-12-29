@@ -1,0 +1,29 @@
+@layer components {
+  .banner {
+    display: flex;
+    gap: 11px;
+    padding: 13px 16px;
+    border-radius: var(--radius-control);
+    line-height: 1.45;
+    text-wrap: balance;
+    background: var(--sky);
+  }
+
+  .banner svg {
+    margin-top: 2px;
+    font-size: 1.1875rem;
+    color: var(--blue);
+  }
+
+  .banner__code {
+    display: block;
+  }
+
+  .banner--error {
+    background: var(--rose);
+  }
+
+  .banner--error svg {
+    color: var(--red);
+  }
+}

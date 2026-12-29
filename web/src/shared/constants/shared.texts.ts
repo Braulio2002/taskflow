@@ -1,6 +1,8 @@
 /** Los textos que usa más de una feature. */
 export const sharedTexts = {
   brand: 'TaskFlow',
+  showPassword: 'Mostrar la contraseña',
+  hidePassword: 'Ocultar la contraseña',
   errorCode: (code: string) => `Código del error: ${code}`,
   failures: {
     noConnection: 'No hay conexión con TaskFlow. Revisa tu internet y vuelve a intentarlo.',

@@ -1,0 +1,140 @@
+@layer components {
+  .account {
+    position: relative;
+    margin-top: auto;
+  }
+
+  .account__button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px;
+    border-radius: var(--radius-control);
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  .account__button:hover,
+  .account__button[aria-expanded='true'] {
+    background: var(--sky-strong);
+  }
+
+  .account__initials {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding-top: 2px;
+    border-radius: 50%;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--surface);
+    background: var(--ink);
+  }
+
+  .account__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .account__panel {
+    position: absolute;
+    right: 0;
+    bottom: 52px;
+    left: 0;
+    z-index: var(--layer-menu);
+    padding: 6px;
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 18px 40px -12px oklch(var(--shadow) / 40%);
+  }
+
+  .account__email {
+    padding: 8px 10px;
+    font-size: 0.875rem;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--ink-soft);
+  }
+
+  .account__sign-out {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-weight: 550;
+  }
+
+  .account__sign-out:hover {
+    background: var(--sky);
+  }
+
+  .account__sign-out[aria-disabled='true'] {
+    cursor: default;
+    color: var(--ink-disabled);
+    background: none;
+  }
+
+  /* Con los colores del sistema no hay sombras, y el panel se confundiría con lo que tapa. */
+  @media (forced-colors: active) {
+    .account__panel {
+      border: 1px solid;
+    }
+  }
+
+  @media (width <= 1180px) {
+    .account__button {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    /* Las iniciales alcanzan a la vista. El nombre sigue ahí para los lectores de pantalla. */
+    .account__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+
+    .account__panel {
+      right: auto;
+      width: 238px;
+    }
+  }
+
+  @media (width <= 860px) {
+    .account {
+      margin: 0;
+    }
+
+    .account__button {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px var(--surface);
+    }
+
+    .account__button:focus-visible {
+      outline-color: var(--surface);
+      outline-offset: 5px;
+    }
+
+    .account__initials {
+      width: 40px;
+      height: 40px;
+    }
+
+    .account__panel {
+      inset: 51px -4px auto auto;
+    }
+  }
+}

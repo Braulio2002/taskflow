@@ -1,0 +1,130 @@
+import { expect, newPerson, register, signIn, test } from './support/test.ts';
+
+test('FR-01 FR-02 FR-04 a person creates an account, leaves and comes back', async ({ page }) => {
+  const person = newPerson();
+  await register(page, person);
+  await expect(page).toHaveURL('/tasks');
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Cuenta de Marisol Quispe' }).click();
+  await expect(page.getByText(person.email)).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Ingresa a tu cuenta' })).toBeFocused();
+
+  await signIn(page, person.email.toUpperCase(), person.phrase);
+  await expect(page.getByRole('heading', { name: 'Escribe tu primera tarea' })).toBeVisible();
+});
+
+test('FR-03 the sixth wrong attempt has to wait, even with the right password', async ({ page }) => {
+  const person = newPerson();
+  await register(page, person);
+  await page.context().clearCookies();
+  await page.goto('/sign-in');
+
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    await signIn(page, person.email, `wrong ${attempt}`);
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue('');
+    await expect(page.getByText('El correo o la contraseña no coinciden.')).toBeVisible();
+  }
+  await signIn(page, person.email, person.phrase);
+
+  await expect(page.getByText('Hubo demasiados intentos. Vuelve a probar en 5 minutos.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeDisabled();
+});
+
+test('FR-04 when the session ends, signing in returns to the same page', async ({ page }) => {
+  const person = newPerson();
+  await register(page, person);
+  await page.context().clearCookies();
+
+  await page.goto('/tasks?search=factura');
+  await expect(page.getByText('Tu sesión venció. Ingresa otra vez para seguir donde estabas.')).toBeVisible();
+  await signIn(page, person.email, person.phrase);
+
+  await expect(page).toHaveURL('/tasks?search=factura');
+});
+
+test('FR-04 closing the session in a tab closes it in the others', async ({ page, context }) => {
+  await register(page, newPerson());
+  const otherTab = await context.newPage();
+  await otherTab.goto('/tasks');
+  await otherTab.getByRole('button', { name: 'Cuenta de Marisol Quispe' }).click();
+
+  await otherTab.getByRole('button', { name: 'Cerrar sesión' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Ingresa a tu cuenta' })).toBeVisible();
+});
+
+test('FR-04 no script can read what keeps the session open', async ({ page, context }) => {
+  const answer = page.waitForResponse('**/api/v1/users');
+  await register(page, newPerson());
+  const { accessToken } = (await (await answer).json()) as { accessToken: string };
+
+  const readable = await page.evaluate(() =>
+    JSON.stringify([
+      Object.entries(localStorage),
+      Object.entries(sessionStorage),
+      document.cookie,
+      history.state,
+      location.href,
+    ]),
+  );
+  const [cookie, ...others] = await context.cookies();
+
+  expect(accessToken).not.toBe('');
+  expect(readable).not.toContain(accessToken);
+  expect(others).toEqual([]);
+  expect(readable).not.toContain(cookie?.value);
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/api/v1/sessions' });
+});
+
+test('FR-04 the back button leaves TaskFlow instead of bouncing', async ({ page }) => {
+  await page.goto('/register');
+  await page.goto('/tasks');
+  await expect(page).toHaveURL('/sign-in?returnTo=%2Ftasks');
+
+  await page.goBack();
+
+  await expect(page).toHaveURL('/register');
+});
+
+// Cada navegador dice a su manera que no pudo traer un archivo.
+const MISSING_FILE = /imported module|importing a module|module script|Failed to load resource/i;
+
+test.describe('after publishing a new version', () => {
+  test.use({ expectedError: MISSING_FILE });
+
+  test('FR-18 a page whose file is gone opens by itself, and the back button still works', async ({ page }) => {
+    await page.goto('/sign-in');
+    const link = page.getByRole('link', { name: 'Crear una cuenta' });
+    await expect(link).toBeVisible();
+    await page.route('**/RegisterPage*', async (route) => route.fulfill({ status: 404 }), { times: 1 });
+
+    await link.click();
+
+    await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible();
+    await expect(page).toHaveURL('/register');
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Ingresa a tu cuenta' })).toBeVisible();
+  });
+});
+
+test.describe('without internet', () => {
+  test.use({ expectedError: MISSING_FILE });
+
+  test('FR-18 a page that was never opened says so, and opens when the connection is back', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/sign-in');
+    await expect(page.getByRole('heading', { name: 'Ingresa a tu cuenta' })).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole('link', { name: 'Crear una cuenta' }).click();
+    await expect(page.getByText('No hay conexión con TaskFlow.')).toBeVisible();
+
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Volver a cargar' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible();
+  });
+});
