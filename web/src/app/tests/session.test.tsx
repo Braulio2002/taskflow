@@ -121,7 +121,9 @@ test('FR-18 a failure of the server shows a code to report it', async () => {
 
   // El lector lo dice al recibir el foco, y una sola vez.
   const title = await heading('No se pudo abrir esta página');
-  expect(title).toHaveFocus();
+  await waitFor(() => {
+    expect(title).toHaveFocus();
+  });
   expect(title).toHaveAccessibleDescription(/^Algo falló de nuestro lado/);
   expect(announced('alert')).toBe('');
   expect(screen.getByText('Código del error: 7F3A-91C2')).toBeVisible();
@@ -173,7 +175,10 @@ describe('with the session open', () => {
     await user.click(await accountOf('Marisol Quispe'));
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
-    expect(await heading('Ingresa a tu cuenta')).toHaveFocus();
+    const title = await heading('Ingresa a tu cuenta');
+    await waitFor(() => {
+      expect(title).toHaveFocus();
+    });
     expect(address()).toBe('/sign-in');
     expect(localStorage.getItem(MARKER)).toBeNull();
   });

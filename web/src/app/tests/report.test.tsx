@@ -29,7 +29,9 @@ test('the report is a section of its own', async () => {
 
   await user.click(section('Reporte'));
 
-  expect(await screen.findByRole('heading', { level: 1, name: 'Reporte' })).toHaveFocus();
+  await waitFor(() => {
+    expect(screen.getByRole('heading', { level: 1, name: 'Reporte' })).toHaveFocus();
+  });
   expect(address()).toBe('/report');
   expect(section('Reporte')).toHaveAttribute('aria-current', 'page');
   expect(section('Tareas')).not.toHaveAttribute('aria-current');

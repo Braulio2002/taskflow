@@ -223,13 +223,17 @@ describe('FR-07 on a phone', () => {
     const { user, address } = openTasks('/tasks?search=pan');
     await user.click(await screen.findByRole('link', { name: 'Comprar pan' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Comprar pan' })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Comprar pan' })).toHaveFocus();
+    });
     expect(document.title).toBe('Comprar pan | TaskFlow');
     expect(listedTitles()).toEqual([]);
 
     await user.click(screen.getByRole('link', { name: 'Tareas' }));
 
-    expect(await screen.findByRole('link', { name: 'Comprar pan' })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Comprar pan' })).toHaveFocus();
+    });
     expect(address()).toBe('/tasks?search=pan');
   });
 });
@@ -250,7 +254,9 @@ describe('FR-07 while it loads on a phone', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Tareas' }));
 
-    expect(await screen.findByRole('link', { name: 'Comprar pan' })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Comprar pan' })).toHaveFocus();
+    });
     release();
   });
 
@@ -270,7 +276,9 @@ describe('FR-07 while it loads on a phone', () => {
     );
     openTasks(addressOf(3));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'No se pudo cargar esta tarea' })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'No se pudo cargar esta tarea' })).toHaveFocus();
+    });
   });
 });
 
@@ -294,7 +302,9 @@ describe('FR-07 from a phone to a wider window', () => {
     await user.click(await screen.findByRole('link', { name: 'Comprar pan' }));
     await user.click(await screen.findByRole('link', { name: 'Tareas' }));
     const row = await screen.findByRole('link', { name: 'Comprar pan' });
-    expect(row).toHaveFocus();
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
 
     act(showOnDesktop);
 

@@ -71,7 +71,9 @@ test('NFR-06 opening it takes the focus to the field, and closing it gives it ba
 
   await user.click(screen.getByRole('button', { name: 'Cerrar la búsqueda' }));
 
-  expect(await screen.findByRole('button', { name: 'Buscar una tarea' })).toHaveFocus();
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Buscar una tarea' })).toHaveFocus();
+  });
   expect(address()).toBe('/tasks');
   await findGroup(/^En curso 1$/);
 });

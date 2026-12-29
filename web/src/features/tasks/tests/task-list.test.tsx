@@ -162,7 +162,9 @@ describe('FR-06 a list that goes on', () => {
 
     const third = await screen.findByRole('link', { name: 'Tarea 3' });
 
-    expect(third).toHaveFocus();
+    await waitFor(() => {
+      expect(third).toHaveFocus();
+    });
     expect(listedTitles()).toEqual(fourPending.map((task) => task.title));
     expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument();
   });
