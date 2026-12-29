@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+
+const environmentSchema = z.object({
+  TASKFLOW_PUBLIC_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:8080'),
+  TASKFLOW_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  DATABASE_HOST: z.string().min(1).default('postgres'),
+  DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
+  DATABASE_NAME: z.string().min(1).default('taskflow_api'),
+  DATABASE_USER: z.string().min(1).default('taskflow_api'),
+  SECRETS_DIRECTORY: z.string().min(1).default('/run/secrets'),
+});
+
+export interface DatabaseConfig {
+  readonly host: string;
+  readonly port: number;
+  readonly name: string;
+  readonly user: string;
+  readonly password: string;
+}
+
+export interface Config {
+  /** La dirección con la que se abre TaskFlow. Con `https`, la cookie de la sesión exige una conexión segura. */
+  readonly publicOrigin: string;
+  readonly logLevel: 'debug' | 'info' | 'warn' | 'error';
+  readonly httpPort: number;
+  readonly database: DatabaseConfig;
+  /** De esta clave salen las que firman los tokens y ocultan los intentos de ingreso. */
+  readonly masterKey: Uint8Array;
+}
+
+const SECRET_MIN_LENGTH = 32;
+
+function readSecret(directory: string, name: string): string {
+  const secret = readFileSync(join(directory, name), 'utf8').trim();
+  if (secret.length < SECRET_MIN_LENGTH) throw new Error(`The secret ${name} is too short`);
+  return secret;
+}
+
+/** Se llama una vez, al arrancar. Si algo falta o no es válido, la API no arranca. */
+export function loadConfig(environment: NodeJS.ProcessEnv): Config {
+  const parsed = environmentSchema.safeParse(environment);
+  if (!parsed.success) throw new Error(`Invalid configuration:\n${z.prettifyError(parsed.error)}`);
+
+  const values = parsed.data;
+  return {
+    publicOrigin: new URL(values.TASKFLOW_PUBLIC_URL).origin,
+    logLevel: values.TASKFLOW_LOG_LEVEL,
+    httpPort: values.HTTP_PORT,
+    database: {
+      host: values.DATABASE_HOST,
+      port: values.DATABASE_PORT,
+      name: values.DATABASE_NAME,
+      user: values.DATABASE_USER,
+      password: readSecret(values.SECRETS_DIRECTORY, 'postgres_password'),
+    },
+    masterKey: Buffer.from(readSecret(values.SECRETS_DIRECTORY, 'jwt_signing_key')),
+  };
+}

@@ -1,0 +1,54 @@
+import { once } from 'node:events';
+import { connect, createServer, type AddressInfo, type Server, type Socket } from 'node:net';
+
+/** El camino hacia PostgreSQL, que se puede cortar en silencio: nadie recibe un aviso, solo dejan de llegar datos. */
+export class NetworkLink {
+  readonly #server: Server;
+  readonly #sockets = new Set<Socket>();
+
+  private constructor(server: Server) {
+    this.#server = server;
+  }
+
+  static async open(target: { readonly host: string; readonly port: number }): Promise<NetworkLink> {
+    const server = createServer();
+    const link = new NetworkLink(server);
+    server.on('connection', (near) => {
+      const far = connect(target);
+      link.#join(near, far);
+      link.#join(far, near);
+    });
+    server.listen(0, target.host);
+    await once(server, 'listening');
+    return link;
+  }
+
+  get port(): number {
+    return (this.#server.address() as AddressInfo).port;
+  }
+
+  /**
+   * Las conexiones que ya estaban abiertas se quedan mudas. Las nuevas sí funcionan.
+   * Termina cuando llega la primera consulta que se va a quedar sin respuesta.
+   */
+  async silence(): Promise<void> {
+    await Promise.race([...this.#sockets].map(async (socket) => once(socket.unpipe().resume(), 'data')));
+  }
+
+  close(): void {
+    for (const socket of this.#sockets) socket.destroy();
+    this.#server.close();
+  }
+
+  #join(from: Socket, to: Socket): void {
+    this.#sockets.add(from);
+    from.pipe(to);
+    from.on('close', () => {
+      this.#sockets.delete(from);
+      to.destroy();
+    });
+    from.on('error', () => {
+      from.destroy();
+    });
+  }
+}
