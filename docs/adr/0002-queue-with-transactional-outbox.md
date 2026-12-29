@@ -21,9 +21,10 @@ Guardar en la base y publicar en la cola son dos pasos. Un corte entre los dos d
 
 El patrón *transactional outbox*. La tarea y su evento se guardan juntos en `outbox_events`, y un publicador que corre dentro de la API los envía a RabbitMQ.
 
-- **Publica una sola copia de la API**, la que tiene un `pg_try_advisory_lock` de sesión. Si su conexión cae, otra toma el relevo.
+- **Publica una sola copia de la API**, la que tiene un `pg_try_advisory_lock` de sesión. Si su conexión cae, otra toma el relevo. Si la red la corta sin avisar, PostgreSQL lo nota en un minuto (`tcp_keepalives` en `roles.sql`).
 - **De uno en uno y con confirmación.** Un evento se marca como enviado solo con un `ack` sin un `basic.return` antes. RabbitMQ también confirma lo que no llegó a ninguna cola, así que mirar solo el `ack` no alcanza: se publica con `mandatory`, porque sin esa opción no avisa. Un `nack` significa que no aceptó el mensaje, casi siempre porque la cola está llena y a veces por un error interno. En los dos casos el evento se queda y se reintenta.
-- **Entre reintentos** la espera crece hasta un máximo de 5 segundos, y cada confirmación tiene 5 segundos para llegar.
+- **Si ninguna cola recibe un evento**, espera solo su dueña. Se reintenta cada 5 segundos y los demás siguen saliendo. Queda registrado como error, porque significa que falta una conexión entre el intercambio y la cola.
+- **Ante cualquier otro fallo** se cierra la conexión, se suelta el turno y se vuelve a empezar. La espera entre intentos crece hasta un máximo de 5 segundos, y cada confirmación tiene 5 segundos para llegar.
 
 RabbitMQ y no Kafka: hace falta un límite de intentos por mensaje, una cola para apartar los que fallan y un rechazo cuando no hay lugar. RabbitMQ trae las tres cosas y es menos que operar; el historial que se puede releer, lo fuerte de Kafka, aquí no se usa. El orden lo da un solo consumidor activo ([ADR 0004](0004-single-active-consumer.md)). RabbitMQ y no una tabla que el worker consulte: el worker no entra en la base de la API.
 
@@ -35,4 +36,4 @@ RabbitMQ y no Kafka: hace falta un límite de intentos por mensaje, una cola par
 - Publicar de uno en uno tiene un techo. No se agrega paralelismo sin medir, porque el worker también procesa de uno en uno ([ADR 0004](0004-single-active-consumer.md)).
 - Dos datos dicen dónde está el problema. Si la cola crece o está en su tope, falta worker. Si crece el outbox con la cola casi vacía, falla RabbitMQ o el publicador.
 
-**Evidencia:** pendiente. La prueba con RabbitMQ apagado va en la fase 2 (FR-12, NFR-04) y el techo se mide en la fase 4.
+**Evidencia:** `api/src/core/tests/outbox.integration.test.ts`, con PostgreSQL y RabbitMQ reales: el orden y la forma de cada evento, la cola caída y su regreso, un evento que nadie recibe, el relevo entre dos copias de la API y el apagado a mitad de un envío. `rabbitmq.integration.test.ts` prueba lo que RabbitMQ devuelve, rechaza o deja sin contestar. Pendiente, en la fase 4: la caída de 60 segundos con el sistema completo (NFR-04) y el techo.

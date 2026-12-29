@@ -3,7 +3,7 @@ import { connect, createServer, type AddressInfo, type Server, type Socket } fro
 
 const LOCALHOST = '127.0.0.1';
 
-/** El camino hacia PostgreSQL, que se puede cortar en silencio: nadie recibe un aviso, solo dejan de llegar datos. */
+/** El camino hacia PostgreSQL o RabbitMQ, que se puede cortar en silencio: nadie recibe un aviso, solo dejan de llegar datos. */
 export class NetworkLink {
   readonly host = LOCALHOST;
   readonly #server: Server;

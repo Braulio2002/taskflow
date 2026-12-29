@@ -28,6 +28,7 @@ La pantalla está en español y el código en inglés. Esta tabla une los dos, p
 |---|---|
 | `event` | Un hecho que ya pasó y que un servicio le cuenta a otro, como `task.created` |
 | `outbox` | Tabla donde el evento se guarda junto con el cambio. Cuando la cola lo recibe, se borra su contenido y queda el registro |
+| `turn` | El derecho a publicar eventos, que tiene una sola copia de la API a la vez |
 | `sequence` | Número de cada evento de una persona: 1, 2, 3… Un salto significa que falta uno |
 | `owner` | La misma persona, vista desde el worker. Solo conoce su identificador |
 | `task copy` | Lo que el worker guarda de cada tarea para calcular sin preguntarle a la API |

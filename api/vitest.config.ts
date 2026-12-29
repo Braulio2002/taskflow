@@ -20,7 +20,7 @@ export default defineConfig({
         test: {
           name: 'integration',
           include: ['{src,tests}/**/*.integration.test.ts'],
-          globalSetup: ['tests/support/start-postgres.ts'],
+          globalSetup: ['tests/support/start-postgres.ts', 'tests/support/start-rabbitmq.ts'],
           testTimeout: 15_000,
         },
       },

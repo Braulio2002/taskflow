@@ -23,6 +23,11 @@ ALTER ROLE taskflow_worker PASSWORD :'worker_password' CONNECTION LIMIT 10;
 ALTER ROLE taskflow_api SET statement_timeout = '5s';
 ALTER ROLE taskflow_api SET lock_timeout = '3s';
 ALTER ROLE taskflow_api SET idle_in_transaction_session_timeout = '10s';
+-- El turno de publicar vive en una conexión. Si la red la corta sin avisar, PostgreSQL lo nota en un minuto y no en dos
+-- horas, y otra copia de la API puede tomarlo.
+ALTER ROLE taskflow_api SET tcp_keepalives_idle = '30s';
+ALTER ROLE taskflow_api SET tcp_keepalives_interval = '10s';
+ALTER ROLE taskflow_api SET tcp_keepalives_count = 3;
 -- Un mensaje que se reintenta hace esperar a todos: son tres intentos y cada consulta tiene 5 segundos.
 ALTER ROLE taskflow_worker SET statement_timeout = '5s';
 ALTER ROLE taskflow_worker SET lock_timeout = '3s';

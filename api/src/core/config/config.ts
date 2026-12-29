@@ -11,6 +11,10 @@ const environmentSchema = z.object({
   DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
   DATABASE_NAME: z.string().min(1).default('taskflow_api'),
   DATABASE_USER: z.string().min(1).default('taskflow_api'),
+  RABBITMQ_HOST: z.string().min(1).default('rabbitmq'),
+  RABBITMQ_PORT: z.coerce.number().int().min(1).max(65_535).default(5672),
+  RABBITMQ_VHOST: z.string().min(1).default('taskflow'),
+  RABBITMQ_USER: z.string().min(1).default('taskflow_api'),
   SECRETS_DIRECTORY: z.string().min(1).default('/run/secrets'),
 });
 
@@ -18,6 +22,14 @@ export interface DatabaseConfig {
   readonly host: string;
   readonly port: number;
   readonly name: string;
+  readonly user: string;
+  readonly password: string;
+}
+
+export interface RabbitMqConfig {
+  readonly host: string;
+  readonly port: number;
+  readonly vhost: string;
   readonly user: string;
   readonly password: string;
 }
@@ -30,6 +42,7 @@ export interface Config {
   readonly requestsPerMinute: number;
   readonly httpPort: number;
   readonly database: DatabaseConfig;
+  readonly rabbitMq: RabbitMqConfig;
   /** De esta clave salen las que firman los tokens y ocultan los intentos de ingreso. */
   readonly masterKey: Uint8Array;
 }
@@ -59,6 +72,13 @@ export function loadConfig(environment: NodeJS.ProcessEnv): Config {
       name: values.DATABASE_NAME,
       user: values.DATABASE_USER,
       password: readSecret(values.SECRETS_DIRECTORY, 'postgres_password'),
+    },
+    rabbitMq: {
+      host: values.RABBITMQ_HOST,
+      port: values.RABBITMQ_PORT,
+      vhost: values.RABBITMQ_VHOST,
+      user: values.RABBITMQ_USER,
+      password: readSecret(values.SECRETS_DIRECTORY, 'rabbitmq_password'),
     },
     masterKey: Buffer.from(readSecret(values.SECRETS_DIRECTORY, 'jwt_signing_key')),
   };

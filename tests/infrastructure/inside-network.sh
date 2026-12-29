@@ -41,6 +41,9 @@ expect_equal "NFR-08 the worker does not own its tables" "taskflow_migrations" "
 expect_error "NFR-08 a wrong password is rejected" "password authentication failed" \
   "$(query taskflow_api postgres_worker taskflow_api 'SELECT 1')"
 expect_equal "NFR-08 the API queries have a time limit" "5s" "$(as_api taskflow_api 'SHOW statement_timeout')"
+expect_equal "FR-12 PostgreSQL notices within a minute that an API connection is gone" "30 10 3" "$(as_api taskflow_api \
+  "SELECT concat_ws(' ', current_setting('tcp_keepalives_idle'), current_setting('tcp_keepalives_interval'),
+    current_setting('tcp_keepalives_count'))")"
 expect_equal "NFR-08 the worker queries have a time limit" "5s" "$(as_worker taskflow_worker 'SHOW statement_timeout')"
 
 expect_equal "pg_stat_statements works" "t" "$(as_admin taskflow_api 'SELECT count(*) > 0 FROM pg_stat_statements')"

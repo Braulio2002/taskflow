@@ -53,7 +53,7 @@ jobs:
           cache-dependency-path: api/package-lock.json
       - run: npm ci
       - run: npm run check
-      # Las de integración levantan un PostgreSQL de verdad. También falla si el contrato publicado no es el de las rutas.
+      # Las de integración levantan un PostgreSQL y un RabbitMQ de verdad. También falla si el contrato publicado no es el de las rutas.
       - run: npm test
       - run: npm audit --audit-level=high
 

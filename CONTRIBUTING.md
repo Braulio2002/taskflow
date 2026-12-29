@@ -120,7 +120,7 @@ npm run check
 npm test
 ```
 
-`check` revisa formato, tipos, linter, límites entre carpetas y código sin uso. `npm test` falla si la cobertura baja de 90 %. En la API, además, levanta un PostgreSQL con Docker, y falla si cambiaste una ruta sin actualizar el contrato con `npm run contract`.
+`check` revisa formato, tipos, linter, límites entre carpetas y código sin uso. `npm test` falla si la cobertura baja de 90 %. En la API, además, levanta un PostgreSQL y un RabbitMQ con Docker, y falla si cambiaste una ruta sin actualizar el contrato con `npm run contract`.
 
 Si cambiaste la web, recórrela también con los navegadores: `npm run test:e2e`, con el sistema en marcha. La primera vez hay que bajarlos con `npx playwright install chromium firefox webkit`; en Linux, con `--with-deps`.
 

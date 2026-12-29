@@ -11,6 +11,7 @@ describe('loadConfig', () => {
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'taskflow-config-'));
     await writeFile(join(directory, 'postgres_password'), `${SECRET}\n`);
+    await writeFile(join(directory, 'rabbitmq_password'), SECRET);
     await writeFile(join(directory, 'jwt_signing_key'), SECRET);
   });
   afterEach(async () => {
@@ -25,6 +26,7 @@ describe('loadConfig', () => {
       requestsPerMinute: 600,
       httpPort: 3000,
       database: { host: 'postgres', port: 5432, name: 'taskflow_api', user: 'taskflow_api', password: SECRET },
+      rabbitMq: { host: 'rabbitmq', port: 5672, vhost: 'taskflow', user: 'taskflow_api', password: SECRET },
     });
   });
 
@@ -42,6 +44,7 @@ describe('loadConfig', () => {
     ['HTTP_PORT', '70000'],
     ['TASKFLOW_REQUESTS_PER_MINUTE', '0'],
     ['DATABASE_PORT', 'abc'],
+    ['RABBITMQ_PORT', '-1'],
   ])('does not start with an invalid %s, and says which one it is', (name, value) => {
     expect(() => loadConfig({ SECRETS_DIRECTORY: directory, [name]: value })).toThrow(name);
   });

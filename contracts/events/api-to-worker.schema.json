@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:taskflow:events:api-to-worker",
+  "title": "Eventos de la API para el worker",
+  "description": "Un mensaje por cada cambio que el reporte usa. Sale por taskflow.events, y su tipo es también la clave de ruta. Un campo nuevo y opcional no cambia el número de `schema`, así que quien recibe ignora los que no conoce.",
+  "type": "object",
+  "required": ["id", "type", "schema", "occurredAt", "ownerId", "sequence", "correlationId", "causationId", "data"],
+  "properties": {
+    "id": { "$ref": "#/$defs/uuid", "description": "Identifica al evento. Si se publica dos veces, es el mismo" },
+    "type": { "type": "string" },
+    "schema": { "const": 1, "description": "Versión de esta forma. Un cambio incompatible la sube" },
+    "occurredAt": { "$ref": "#/$defs/instant", "description": "Cuándo se guardó el cambio" },
+    "ownerId": { "$ref": "#/$defs/uuid", "description": "La persona. Nunca va su nombre ni su correo" },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "1, 2, 3… por persona, sin saltos. Un salto dice que falta un evento (ADR 0003)"
+    },
+    "correlationId": { "$ref": "#/$defs/uuid", "description": "Une todo lo que pasó desde la petición del navegador" },
+    "causationId": {
+      "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }],
+      "description": "El mensaje que lo provocó. Es null si lo provocó una petición"
+    },
+    "data": { "type": "object" }
+  },
+  "oneOf": [
+    {
+      "title": "Una tarea cambió: lleva cómo quedó",
+      "properties": {
+        "type": { "enum": ["task.created", "task.edited", "task.status-changed"] },
+        "data": {
+          "type": "object",
+          "required": ["task"],
+          "properties": { "task": { "$ref": "#/$defs/task" } },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "Una tarea se borró",
+      "properties": {
+        "type": { "const": "task.deleted" },
+        "data": {
+          "type": "object",
+          "required": ["taskId"],
+          "properties": { "taskId": { "$ref": "#/$defs/uuid" } },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "La cuenta se eliminó: el worker borra todo lo suyo",
+      "properties": {
+        "type": { "const": "account.deleted" },
+        "data": { "type": "object", "maxProperties": 0 }
+      }
+    }
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "instant": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+      "description": "Fecha y hora en UTC, con milisegundos"
+    },
+    "task": {
+      "description": "Solo lo que el reporte necesita. La descripción nunca sale de la API (BR-06)",
+      "type": "object",
+      "required": ["id", "title", "status", "createdAt", "completedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "enum": ["pending", "in_progress", "completed"] },
+        "createdAt": { "$ref": "#/$defs/instant" },
+        "completedAt": { "oneOf": [{ "$ref": "#/$defs/instant" }, { "type": "null" }] }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "status": { "const": "completed" } } },
+      "then": { "properties": { "completedAt": { "type": "string" } } },
+      "else": { "properties": { "completedAt": { "type": "null" } } }
+    }
+  }
+}
