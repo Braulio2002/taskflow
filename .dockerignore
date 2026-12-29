@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/coverage
+**/.venv
+**/__pycache__
+**/.*_cache
+.git
+docs
+backups
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+design

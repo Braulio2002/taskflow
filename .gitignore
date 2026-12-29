@@ -1,0 +1,41 @@
+# Dependencias y archivos generados
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.tsbuildinfo
+
+# Reportes de las herramientas
+coverage/
+.coverage
+coverage.xml
+.stryker-tmp/
+reports/mutation/
+playwright-report/
+test-results/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.import_linter_cache/
+mutants/
+.calidad/
+
+# Claves y ajustes locales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Respaldos
+backups/
+
+# Hay equipos que ignoran toda carpeta llamada "tools". Aquí es código del proyecto.
+!/infrastructure/tools/
