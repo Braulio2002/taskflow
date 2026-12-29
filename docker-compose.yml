@@ -139,8 +139,73 @@ services:
       # "restart" hace que "docker compose restart" también espere a la base.
       postgres: { condition: service_healthy, restart: true }
 
+  # Sin container_name, para poder levantar varias copias: docker compose up --scale api=2
+  api:
+    image: taskflow-api
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    <<: *hardened
+    user: "1000:1000"
+    restart: unless-stopped
+    stop_grace_period: 20s
+    mem_limit: 384m
+    cpus: 1.0
+    environment:
+      TASKFLOW_PUBLIC_URL: ${TASKFLOW_PUBLIC_URL:-http://localhost:${TASKFLOW_PORT:-8080}}
+      TASKFLOW_LOG_LEVEL: ${TASKFLOW_LOG_LEVEL:-info}
+    volumes:
+      - secrets_api:/run/secrets:ro
+    tmpfs: [/tmp]
+    networks: [app, data]
+    depends_on:
+      migrations: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy, restart: true }
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:3000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  # La única puerta de entrada: entrega la web y pasa a la API lo que llega a /api/.
+  web:
+    container_name: taskflow-web
+    image: taskflow-web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    <<: *hardened
+    user: "101:101"
+    restart: unless-stopped
+    stop_grace_period: 20s
+    mem_limit: 64m
+    cpus: 0.5
+    ports:
+      # Solo desde este equipo. Para atender a otros va detrás de un proxy con HTTPS, que hay que declarar en Nginx
+      # con set_real_ip_from. Sin eso, todas las personas parecen venir de una misma dirección, y comparten los
+      # límites de solicitudes y de intentos.
+      - "127.0.0.1:${TASKFLOW_PORT:-8080}:8080"
+    tmpfs:
+      - /tmp:uid=101,gid=101
+    networks: [edge, app]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8081/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+
 networks:
-  # Sin salida a internet y sin puertos publicados.
+  # La única que se ve desde el equipo, y solo está la web.
+  edge:
+  # Las otras dos no tienen salida a internet ni puertos publicados.
+  app:
+    internal: true
   data:
     internal: true
 
