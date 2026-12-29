@@ -1,0 +1,10 @@
+[sqlfluff]
+dialect = postgres
+max_line_length = 120
+
+[sqlfluff:indentation]
+tab_space_size = 2
+
+[sqlfluff:rules:references.keywords]
+# En PostgreSQL no son palabras reservadas, y aquí son los nombres más claros.
+ignore_words = version,name,sequence

@@ -1,0 +1,10 @@
+# dbmate ejecuta cada migración dentro de una transacción.
+assume_in_transaction = true
+pg_version = "18.0"
+excluded_rules = [
+  # El rol de migraciones ya trae los dos límites desde roles.sql (EXC-002).
+  "require-lock-timeout",
+  "require-statement-timeout",
+  # Los intentos y la versión de una tarea nunca se acercan a 2 000 millones (EXC-003).
+  "prefer-bigint-over-int",
+]
