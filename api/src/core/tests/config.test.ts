@@ -22,6 +22,7 @@ describe('loadConfig', () => {
     expect(config).toMatchObject({
       publicOrigin: 'http://localhost:8080',
       logLevel: 'info',
+      requestsPerMinute: 600,
       httpPort: 3000,
       database: { host: 'postgres', port: 5432, name: 'taskflow_api', user: 'taskflow_api', password: SECRET },
     });
@@ -39,6 +40,7 @@ describe('loadConfig', () => {
     ['TASKFLOW_PUBLIC_URL', 'ftp://example.com'],
     ['TASKFLOW_LOG_LEVEL', 'verbose'],
     ['HTTP_PORT', '70000'],
+    ['TASKFLOW_REQUESTS_PER_MINUTE', '0'],
     ['DATABASE_PORT', 'abc'],
   ])('does not start with an invalid %s, and says which one it is', (name, value) => {
     expect(() => loadConfig({ SECRETS_DIRECTORY: directory, [name]: value })).toThrow(name);

@@ -19,7 +19,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'integration',
-          include: ['src/**/*.integration.test.ts'],
+          include: ['{src,tests}/**/*.integration.test.ts'],
           globalSetup: ['tests/support/start-postgres.ts'],
           testTimeout: 15_000,
         },

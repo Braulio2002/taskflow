@@ -6,7 +6,7 @@ import {
   SESSION_DURATION_MS,
   type SessionId,
 } from '../domain/session.ts';
-import type { UserId } from '../domain/user.ts';
+import type { UserId } from '../../../shared/domain/user-id.ts';
 
 const start = new Date('2026-12-28T14:00:00.000Z');
 const after = (milliseconds: number): Date => new Date(start.getTime() + milliseconds);

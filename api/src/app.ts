@@ -3,13 +3,15 @@ import type { Config } from './core/config/config.ts';
 import { pingDatabase, type Database } from './core/database/database.ts';
 import { healthRoutes } from './core/http/health.routes.ts';
 import { createHttpServer } from './core/http/http-server.ts';
+import { registerPrivateArea } from './core/http/private-area.ts';
 import { UuidV7Generator } from './core/ids/uuid-v7-generator.ts';
 import { LoggedSecurityEvents, type Logger } from './core/logging/logger.ts';
 import { accountsProblems, registerAccounts } from './features/accounts/index.ts';
+import { registerTasks, tasksProblems } from './features/tasks/index.ts';
 import type { Clock } from './shared/application/clock.ts';
 
 export interface AppDependencies {
-  readonly config: Pick<Config, 'publicOrigin' | 'masterKey'>;
+  readonly config: Pick<Config, 'publicOrigin' | 'masterKey' | 'requestsPerMinute'>;
   readonly database: Database;
   readonly logger: Logger;
   readonly clock: Clock;
@@ -17,15 +19,19 @@ export interface AppDependencies {
 
 /** Arma la aplicación completa sin abrir un puerto: así las pruebas usan la misma que producción. */
 export async function createApp({ config, database, logger, clock }: AppDependencies): Promise<FastifyInstance> {
-  const server = await createHttpServer({ logger, featureProblems: { ...accountsProblems } });
+  const server = await createHttpServer({ logger, featureProblems: { ...accountsProblems, ...tasksProblems } });
+  const ids = new UuidV7Generator(clock);
   await server.register(healthRoutes(() => pingDatabase(database)));
-  await registerAccounts(server, {
+  const authenticate = await registerAccounts(server, {
     database,
     clock,
-    ids: new UuidV7Generator(clock),
+    ids,
     securityLog: new LoggedSecurityEvents(logger),
     masterKey: config.masterKey,
     publicOrigin: config.publicOrigin,
+  });
+  await registerPrivateArea(server, { authenticate, requestsPerMinute: config.requestsPerMinute }, async (area) => {
+    await registerTasks(area, { database, clock, ids });
   });
   return server;
 }

@@ -7,6 +7,7 @@ export interface SecurityEvent {
     | 'sign-in.blocked'
     | 'session.closed'
     | 'session.token-reused'
+    | 'access-token.rejected'
     | 'request.cross-site-rejected';
   readonly userId?: string;
   readonly sessionId?: string;

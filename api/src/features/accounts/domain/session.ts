@@ -1,5 +1,5 @@
 import type { Branded } from '../../../shared/domain/branded.ts';
-import type { UserId } from './user.ts';
+import type { UserId } from '../../../shared/domain/user-id.ts';
 
 export type SessionId = Branded<string, 'SessionId'>;
 

@@ -37,7 +37,7 @@ describe('when PostgreSQL is not available', () => {
   stopTheAppAfterEach();
 
   it('the process is alive but not ready, and says when to try again', async () => {
-    app = await TestApp.start({ databasePort: CLOSED_PORT });
+    app = await TestApp.start({ databaseAddress: { host: 'localhost', port: CLOSED_PORT } });
     expect((await app.server.inject('/health/live')).statusCode).toBe(200);
 
     const response = await app.server.inject('/health/ready');
@@ -75,7 +75,7 @@ describe('when PostgreSQL drops a connection', () => {
   it('a connection that stops answering is replaced instead of being used again', async () => {
     const link = await NetworkLink.open(inject('database'));
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    app = await TestApp.start({ databasePort: link.port });
+    app = await TestApp.start({ databaseAddress: { host: link.host, port: link.port } });
     expect((await app.server.inject('/health/ready')).statusCode).toBe(200);
 
     const queryArrived = link.silence();

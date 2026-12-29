@@ -1,0 +1,13 @@
+{
+  "description": "BR-08: el promedio se calcula en milisegundos y se entrega en segundos enteros, redondeado hacia abajo. La API y el worker prueban su cálculo con estos mismos casos, para que nunca den cifras distintas.",
+  "cases": [
+    { "name": "without completed tasks there is no average", "resolutionsMs": [], "averageSeconds": null },
+    { "name": "a task completed at once takes zero seconds", "resolutionsMs": [0], "averageSeconds": 0 },
+    { "name": "less than a second is zero seconds", "resolutionsMs": [999], "averageSeconds": 0 },
+    { "name": "it averages the milliseconds before rounding", "resolutionsMs": [1500, 2500], "averageSeconds": 2 },
+    { "name": "it rounds down, not to the nearest", "resolutionsMs": [1999, 1999, 1999], "averageSeconds": 1 },
+    { "name": "one millisecond less than a whole second does not reach it", "resolutionsMs": [3000, 2999], "averageSeconds": 2 },
+    { "name": "a day and two hours", "resolutionsMs": [93600000], "averageSeconds": 93600 },
+    { "name": "ten years next to one millisecond", "resolutionsMs": [315360000000, 1], "averageSeconds": 157680000 }
+  ]
+}

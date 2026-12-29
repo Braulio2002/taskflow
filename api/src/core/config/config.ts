@@ -5,6 +5,7 @@ import { z } from 'zod';
 const environmentSchema = z.object({
   TASKFLOW_PUBLIC_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:8080'),
   TASKFLOW_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  TASKFLOW_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(600),
   HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   DATABASE_HOST: z.string().min(1).default('postgres'),
   DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
@@ -25,6 +26,8 @@ export interface Config {
   /** La dirección con la que se abre TaskFlow. Con `https`, la cookie de la sesión exige una conexión segura. */
   readonly publicOrigin: string;
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error';
+  /** Lo que una persona puede pedir. Lo cuenta cada copia de la API por su lado. */
+  readonly requestsPerMinute: number;
   readonly httpPort: number;
   readonly database: DatabaseConfig;
   /** De esta clave salen las que firman los tokens y ocultan los intentos de ingreso. */
@@ -48,6 +51,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv): Config {
   return {
     publicOrigin: new URL(values.TASKFLOW_PUBLIC_URL).origin,
     logLevel: values.TASKFLOW_LOG_LEVEL,
+    requestsPerMinute: values.TASKFLOW_REQUESTS_PER_MINUTE,
     httpPort: values.HTTP_PORT,
     database: {
       host: values.DATABASE_HOST,

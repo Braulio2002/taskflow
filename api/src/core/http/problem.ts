@@ -30,12 +30,13 @@ export type ProblemCatalog = Readonly<Record<string, ProblemDefinition>>;
 
 export const httpProblems = {
   MALFORMED_REQUEST: { status: 400, title: 'The request could not be read' },
+  UNAUTHENTICATED: { status: 401, title: 'A valid access token is required' },
   CROSS_SITE_REQUEST: { status: 403, title: 'The request came from another site' },
   ROUTE_NOT_FOUND: { status: 404, title: 'There is nothing at this address' },
   PAYLOAD_TOO_LARGE: { status: 413, title: 'The request is too large' },
   UNSUPPORTED_MEDIA_TYPE: { status: 415, title: 'The request must be JSON' },
   VALIDATION_FAILED: { status: 422, title: 'Some fields are not valid' },
-  // Lo responde el proxy, con este mismo formato.
+  // También lo responde el proxy, con este mismo formato.
   TOO_MANY_REQUESTS: { status: 429, title: 'Too many requests in a short time' },
   INTERNAL_ERROR: { status: 500, title: 'Something failed on the server' },
   SERVICE_UNAVAILABLE: { status: 503, title: 'The service is not available right now' },

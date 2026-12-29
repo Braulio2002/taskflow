@@ -104,6 +104,7 @@ function answerErrors(server: FastifyInstance, logger: Logger, translator: Error
     const { problem, retryAfterSeconds, isUnexpected } = translator.translate(error, request.id);
     if (isUnexpected) logger.error({ correlationId: request.id, code: problem.code, error }, 'request failed');
     if (retryAfterSeconds !== undefined) void reply.header('retry-after', retryAfterSeconds);
+    if (problem.code === 'UNAUTHENTICATED') void reply.header('www-authenticate', 'Bearer');
     return reply
       .code(problem.status)
       .type('application/problem+json')

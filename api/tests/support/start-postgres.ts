@@ -24,7 +24,7 @@ const passwords = {
 /** La misma imagen, los mismos roles y las mismas migraciones que el sistema real: así se prueban también los permisos. */
 async function startPostgres(): Promise<StartedTestContainer> {
   const context = fileURLToPath(new URL('infrastructure/postgres/', REPOSITORY));
-  const image = await GenericContainer.fromDockerfile(context).build('taskflow-postgres', { deleteOnExit: false });
+  const image = await GenericContainer.fromDockerfile(context).build('taskflow-postgres-test', { deleteOnExit: false });
   const container = await image
     .withEnvironment({ POSTGRES_PASSWORD: randomBytes(16).toString('hex') })
     .withCommand(['postgres', '-c', 'shared_preload_libraries=pg_stat_statements', '-c', 'fsync=off'])

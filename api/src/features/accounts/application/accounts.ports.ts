@@ -1,8 +1,10 @@
+import type { Parsed } from '../../../shared/domain/parsed.ts';
+import type { UserId } from '../../../shared/domain/user-id.ts';
 import type { Email } from '../domain/email.ts';
 import type { NewPassword } from '../domain/password.ts';
 import type { RefreshToken, Session, SessionId } from '../domain/session.ts';
 import type { SignInAttempts } from '../domain/sign-in-attempts.ts';
-import type { User, UserId } from '../domain/user.ts';
+import type { User } from '../domain/user.ts';
 
 export interface UserRepository {
   /** Falla con `EmailAlreadyRegisteredError` si el correo ya tiene cuenta. */
@@ -50,6 +52,11 @@ export interface AccessToken {
 
 export interface AccessTokenIssuer {
   issue(session: Session, now: Date): Promise<AccessToken>;
+}
+
+export interface AccessTokenVerifier {
+  /** De quién es el token, si lo firmamos nosotros y sigue vivo. */
+  verify(token: string, now: Date): Promise<Parsed<UserId, 'TOKEN_EXPIRED' | 'TOKEN_INVALID'>>;
 }
 
 export interface RefreshTokenFactory {

@@ -4,7 +4,8 @@ import type { UserRepository } from '../application/accounts.ports.ts';
 import { EmailAlreadyRegisteredError } from '../domain/accounts.errors.ts';
 import type { Email } from '../domain/email.ts';
 import type { PersonName } from '../domain/person-name.ts';
-import type { User, UserId } from '../domain/user.ts';
+import type { UserId } from '../../../shared/domain/user-id.ts';
+import type { User } from '../domain/user.ts';
 import type { AccountsDatabase, AccountsTables } from './accounts.tables.ts';
 
 const COLUMNS = ['id', 'name', 'email', 'password_hash', 'created_at'] as const;

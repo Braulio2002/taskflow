@@ -1,8 +1,11 @@
 import { once } from 'node:events';
 import { connect, createServer, type AddressInfo, type Server, type Socket } from 'node:net';
 
+const LOCALHOST = '127.0.0.1';
+
 /** El camino hacia PostgreSQL, que se puede cortar en silencio: nadie recibe un aviso, solo dejan de llegar datos. */
 export class NetworkLink {
+  readonly host = LOCALHOST;
   readonly #server: Server;
   readonly #sockets = new Set<Socket>();
 
@@ -18,7 +21,7 @@ export class NetworkLink {
       link.#join(near, far);
       link.#join(far, near);
     });
-    server.listen(0, target.host);
+    server.listen(0, LOCALHOST);
     await once(server, 'listening');
     return link;
   }

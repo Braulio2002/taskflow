@@ -203,7 +203,7 @@ describe('DELETE /sessions/current', () => {
 
 describe('when the database is not available', () => {
   it('FR-04 failing to renew or to close the session does not take the cookie away', async () => {
-    const brokenApp = await TestApp.start({ databasePort: 1 });
+    const brokenApp = await TestApp.start({ databaseAddress: { host: 'localhost', port: 1 } });
     const browser = Object.assign(new Browser(brokenApp.server), { cookie: 'taskflow_refresh=still-good' });
     for (const response of [await browser.renew(), await browser.signOut()]) {
       expect(response.statusCode).toBe(503);

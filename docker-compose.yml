@@ -154,6 +154,7 @@ services:
     environment:
       TASKFLOW_PUBLIC_URL: ${TASKFLOW_PUBLIC_URL:-http://localhost:${TASKFLOW_PORT:-8080}}
       TASKFLOW_LOG_LEVEL: ${TASKFLOW_LOG_LEVEL:-info}
+      TASKFLOW_REQUESTS_PER_MINUTE: ${TASKFLOW_REQUESTS_PER_MINUTE:-600}
     volumes:
       - secrets_api:/run/secrets:ro
     tmpfs: [/tmp]

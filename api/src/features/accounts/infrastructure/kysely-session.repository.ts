@@ -1,6 +1,6 @@
 import type { SessionRepository } from '../application/accounts.ports.ts';
 import type { RefreshToken, Session, SessionId } from '../domain/session.ts';
-import type { UserId } from '../domain/user.ts';
+import type { UserId } from '../../../shared/domain/user-id.ts';
 import type { AccountsDatabase } from './accounts.tables.ts';
 
 export class KyselySessionRepository implements SessionRepository {

@@ -5,7 +5,8 @@ import type { Email } from '../domain/email.ts';
 import type { NewPassword } from '../domain/password.ts';
 import type { PersonName } from '../domain/person-name.ts';
 import { openSession, type SessionId } from '../domain/session.ts';
-import type { User, UserId } from '../domain/user.ts';
+import type { UserId } from '../../../shared/domain/user-id.ts';
+import type { User } from '../domain/user.ts';
 import type { AccountsUnitOfWork, PasswordHasher } from './accounts.ports.ts';
 import type { GrantedSession, SessionGranter } from './session-granter.ts';
 
