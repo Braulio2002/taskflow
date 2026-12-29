@@ -12,7 +12,8 @@ for _ in $(seq 60); do
     "SELECT id, title, status, created_at, completed_at FROM tasks WHERE user_id = '$1' ORDER BY id")
   copies=$(as_worker taskflow_worker \
     "SELECT task_id, title, status, created_at, completed_at FROM task_copies WHERE owner_id = '$1' ORDER BY task_id")
-  if [ "$tasks" = "$copies" ]; then
+  # Dos bases que no responden dan el mismo error, y eso no es tener las mismas tareas.
+  if [ "$tasks" = "$copies" ] && [ "${tasks#*psql: error}" = "$tasks" ]; then
     printf '%s tasks, all equal\n' "$(printf '%s' "$tasks" | grep -c '' || true)"
     exit
   fi

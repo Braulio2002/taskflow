@@ -44,13 +44,15 @@ rabbitmq 100:101 true [ALL]
 web 101:101 true [ALL] 127.0.0.1
 worker 10001:10001 true [ALL]" "$(docker inspect --format "$LIMITS" $running | sed 's/ *$//' | sort -u)"
 
-# Los cinco grupos son independientes, así que van a la vez.
+# Los seis grupos son independientes, así que van a la vez.
 bash tests/infrastructure/entrance.sh > "$ANSWERS/entrance" 2>&1 &
 entrance=$!
 bash tests/infrastructure/rabbitmq.sh > "$ANSWERS/rabbitmq" 2>&1 &
 rabbitmq=$!
 bash tests/infrastructure/tasks.sh > "$ANSWERS/tasks" 2>&1 &
 tasks=$!
+bash tests/infrastructure/reports.sh > "$ANSWERS/reports" 2>&1 &
+reports=$!
 # El script entra como un archivo comprimido y no montando la carpeta: así no importan los permisos del clon.
 tar -cf - tests/infrastructure | docker compose run --rm --no-deps -T --workdir /tmp migrations -c '
   tar -xf - && exec sh tests/infrastructure/inside-network.sh' > "$ANSWERS/network" 2> "$ANSWERS/network.log" &
@@ -98,9 +100,10 @@ originals/rabbitmq_worker 64" "$(cat "$ANSWERS/secrets")"
 # Cada script termina con la cantidad de comprobaciones que fallaron.
 wait "$rabbitmq" || failures=$((failures + $?))
 wait "$tasks" || failures=$((failures + $?))
+wait "$reports" || failures=$((failures + $?))
 wait "$network" || failures=$((failures + $?))
 wait "$entrance" || failures=$((failures + $?))
-cat "$ANSWERS/rabbitmq" "$ANSWERS/tasks" "$ANSWERS/network" "$ANSWERS/entrance"
+cat "$ANSWERS/rabbitmq" "$ANSWERS/tasks" "$ANSWERS/reports" "$ANSWERS/network" "$ANSWERS/entrance"
 
 # Los registros se leen al final: ya incluyen los errores que provocan inside-network.sh y entrance.sh.
 docker compose logs --no-color > "$ANSWERS/logs" 2>&1
