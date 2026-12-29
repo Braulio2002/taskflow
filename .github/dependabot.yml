@@ -1,5 +1,6 @@
 # Propone las versiones nuevas una vez por semana, en un pull request que pasa por CI.
-# No ve las imágenes de scripts/check-repository.sh: esas se actualizan a mano.
+# No ve las imágenes de scripts/check-repository.sh ni la versión de uv de ci.yml, que va junto con la de
+# worker/Dockerfile: esas se actualizan a mano.
 version: 2
 updates:
   - package-ecosystem: github-actions

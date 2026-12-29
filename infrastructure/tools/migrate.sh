@@ -5,7 +5,7 @@ set -eu
 umask 077
 
 SECRETS=/run/secrets
-HOST=${POSTGRES_HOST:-postgres}
+HOST=postgres
 PGPASSFILE=$(mktemp)
 export PGPASSFILE
 trap 'rm -f "$PGPASSFILE"' EXIT

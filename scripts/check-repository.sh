@@ -78,8 +78,7 @@ sql_safety() {
 workflows() { in_container "$ACTIONLINT" -color; }
 
 infrastructure() {
-  on_published "$TRIVY" \
-    'trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml .'
+  on_published "$TRIVY" 'trivy config --quiet --exit-code 1 --severity HIGH,CRITICAL .'
 }
 
 compose() { docker compose config --quiet; }

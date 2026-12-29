@@ -3,12 +3,10 @@ node_modules/
 dist/
 .venv/
 __pycache__/
-*.tsbuildinfo
 
 # Reportes de las herramientas
 coverage/
 .coverage
-coverage.xml
 .stryker-tmp/
 reports/mutation/
 playwright-report/
@@ -19,7 +17,6 @@ test-results/
 .hypothesis/
 .import_linter_cache/
 mutants/
-.calidad/
 
 # Claves y ajustes locales
 .env

@@ -11,4 +11,3 @@ backups
 **/.env.*
 **/*.pem
 **/*.key
-design
