@@ -15,7 +15,7 @@ leave_running() {
   local attempts=0
   until docker compose up --detach --no-build --no-recreate > /dev/null 2>&1; do
     if ((++attempts == 10)); then
-      printf 'Quedó algo apagado. Levántalo con: docker compose up --detach\n' >&2
+      printf 'Something is still stopped. Start it with: docker compose up --detach\n' >&2
       break
     fi
     sleep 2
@@ -25,6 +25,8 @@ leave_running() {
 trap leave_running EXIT
 # shellcheck source=tests/infrastructure/expect.sh
 . tests/infrastructure/expect.sh
+# shellcheck source=tests/infrastructure/containers.sh
+. tests/infrastructure/containers.sh
 # shellcheck source=tests/infrastructure/requests.sh
 . tests/infrastructure/requests.sh
 # shellcheck source=tests/infrastructure/tasks-requests.sh
@@ -53,9 +55,7 @@ renew_within() {
   printf '%s' "$answer"
 }
 
-credential="$(random_id)"
-expect_equal "FR-01 an account is created" "201" "$(send /api/v1/users \
-  "{\"name\":\"Prueba de reinicio\",\"email\":\"restart-$(random_id)@example.com\",\"password\":\"$credential\"}")"
+expect_equal "FR-01 an account is created" "201" "$(sign_up 'Prueba de reinicio')"
 header Set-Cookie | cut -d ';' -f 1 > "$ANSWERS/cookie"
 
 # Con la base en pausa, la petición queda a la mitad dentro de la API, y en ese momento se le pide que se apague.
@@ -81,10 +81,7 @@ expect_equal "FR-18 without the API, the web still opens" "200" "$(ask /sign-in)
 expect_equal "FR-18 without the API, the answer says so" "503 SERVICE_UNAVAILABLE" "$(renew)"
 expect_equal "FR-18 the answer says when to try again" "5" "$(header Retry-After)"
 # Docker da por enferma a la base que estuvo en pausa hasta que la vuelve a revisar, y no levantaría la API.
-for _ in $(seq 30); do
-  [[ "$(docker inspect --format '{{.State.Health.Status}}' taskflow-postgres)" == healthy ]] && break
-  sleep 1
-done
+wait_for taskflow-postgres '{{.State.Health.Status}}' '^healthy$' > /dev/null
 docker compose start api
 expect_equal "FR-04 the session goes on when the API is back" "200 " "$(renew_within 30)"
 

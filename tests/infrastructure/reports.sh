@@ -8,6 +8,8 @@ ANSWERS=$(mktemp -d)
 trap 'rm -rf "$ANSWERS"' EXIT
 # shellcheck source=tests/infrastructure/expect.sh
 . tests/infrastructure/expect.sh
+# shellcheck source=tests/infrastructure/containers.sh
+. tests/infrastructure/containers.sh
 # shellcheck source=tests/infrastructure/requests.sh
 . tests/infrastructure/requests.sh
 # shellcheck source=tests/infrastructure/tasks-requests.sh
@@ -31,8 +33,7 @@ number() { grep -oE "\"$1\":[0-9]+" "$ANSWERS/body" | head -n 1 | cut -d ':' -f 
 
 # forget_a_change: deja la copia del worker como si le faltara un evento, e imprime cuántas personas cambió
 forget_a_change() {
-  tar -cf - tests/infrastructure | docker compose run --rm --no-deps -T --workdir /tmp migrations -c "
-    tar -xf - && . tests/infrastructure/databases.sh &&
+  in_tools ". tests/infrastructure/databases.sh &&
     as_worker taskflow_worker \"
       DELETE FROM task_copies WHERE owner_id = '$OWNER';
       UPDATE owners SET is_copy_complete = FALSE WHERE id = '$OWNER'\"" 2> "$ANSWERS/forget.log" | tail -n 1 ||
@@ -63,7 +64,7 @@ expect_equal "FR-16 it says how many tasks changed afterwards" "1" "$(number cha
 expect_equal "the copy of the worker loses a change" "UPDATE 1" "$(forget_a_change)"
 report=$(request_report)
 as_person GET "/reports/$report" > /dev/null
-expect_equal "BR-06 a copy that lost a change repairs itself before calculating" "ready 3" "$(field status) $(number total)"
+expect_equal "FR-12 a copy that lost a change repairs itself before calculating" "ready 3" "$(field status) $(number total)"
 expect_equal "FR-12 and it ends up equal to the tasks of the API" "3 tasks, all equal" "$(copies_match)"
 
 sign_up 'Otra persona' > /dev/null

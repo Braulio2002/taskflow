@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lo que hace una persona con sus tareas, por la puerta de entrada. Se carga con ".", después de requests.sh.
+# Lo que hace una persona con sus tareas, por la puerta de entrada. Se carga con ".", después de containers.sh y requests.sh.
 TOKEN=""
 OWNER=""
 
@@ -36,7 +36,6 @@ create_task() {
 
 # copies_match: cuántas tareas de la persona están igual en la API y en el worker, o en qué se diferencian
 copies_match() {
-  tar -cf - tests/infrastructure | docker compose run --rm --no-deps -T --workdir /tmp migrations -c "
-    tar -xf - && exec sh tests/infrastructure/copies-inside.sh '$OWNER'" 2> "$ANSWERS/copies.log" ||
+  in_tools "exec sh tests/infrastructure/copies-inside.sh '$OWNER'" 2> "$ANSWERS/copies.log" ||
     cat "$ANSWERS/copies.log"
 }

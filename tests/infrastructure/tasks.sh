@@ -8,6 +8,8 @@ ANSWERS=$(mktemp -d)
 trap 'rm -rf "$ANSWERS"' EXIT
 # shellcheck source=tests/infrastructure/expect.sh
 . tests/infrastructure/expect.sh
+# shellcheck source=tests/infrastructure/containers.sh
+. tests/infrastructure/containers.sh
 # shellcheck source=tests/infrastructure/requests.sh
 . tests/infrastructure/requests.sh
 # shellcheck source=tests/infrastructure/tasks-requests.sh

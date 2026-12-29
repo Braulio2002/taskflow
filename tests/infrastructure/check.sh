@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Comprueba el sistema en marcha: arranque, claves, permisos, colas, puerta de entrada y registros.
+# Comprueba el sistema en marcha: arranque, claves, permisos, colas, tareas, reportes, puerta de entrada y registros.
 # Uso: docker compose up --build -d && bash tests/infrastructure/check.sh
 set -euo pipefail
 # Git Bash en Windows no debe traducir las rutas que son de los contenedores.
@@ -7,20 +7,11 @@ export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
 # shellcheck source=tests/infrastructure/expect.sh
 . tests/infrastructure/expect.sh
+# shellcheck source=tests/infrastructure/containers.sh
+. tests/infrastructure/containers.sh
 
 ANSWERS=$(mktemp -d)
 trap 'rm -rf "$ANSWERS"' EXIT
-
-# wait_for <contenedor> <dato> <patrón>: imprime el dato cuando cumple el patrón, o el último a los 2 minutos
-wait_for() {
-  local value=""
-  for _ in $(seq 120); do
-    value=$(docker inspect --format "$2" "$1")
-    [[ "$value" =~ $3 ]] && break
-    sleep 1
-  done
-  printf '%s' "$value"
-}
 
 OUTCOME='{{.State.Status}} {{.State.ExitCode}}'
 expect_equal "FR-19 the secrets are created" "exited 0" "$(wait_for taskflow-secrets "$OUTCOME" '^exited')"
@@ -33,7 +24,7 @@ expect_equal "FR-19 the worker is ready" "healthy" \
   "$(wait_for "$(docker compose ps --quiet worker | head -n 1)" '{{.State.Health.Status}}' '^healthy$')"
 
 # De cada servicio que queda en marcha: su usuario, si su disco es de solo lectura, sus permisos y sus puertos.
-# La API puede tener varias copias. Son iguales, así que cuentan como una.
+# La API y el worker pueden tener varias copias. Son iguales, así que cuentan como una.
 LIMITS='{{index .Config.Labels "com.docker.compose.service"}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}}'
 LIMITS+=' {{.HostConfig.CapDrop}} {{if .HostConfig.CapAdd}}{{.HostConfig.CapAdd}} {{end}}{{range .HostConfig.PortBindings}}{{(index . 0).HostIp}}{{end}}'
 running=$(docker compose ps --quiet)
@@ -53,10 +44,9 @@ bash tests/infrastructure/tasks.sh > "$ANSWERS/tasks" 2>&1 &
 tasks=$!
 bash tests/infrastructure/reports.sh > "$ANSWERS/reports" 2>&1 &
 reports=$!
-# El script entra como un archivo comprimido y no montando la carpeta: así no importan los permisos del clon.
-tar -cf - tests/infrastructure | docker compose run --rm --no-deps -T --workdir /tmp migrations -c '
-  tar -xf - && exec sh tests/infrastructure/inside-network.sh' > "$ANSWERS/network" 2> "$ANSWERS/network.log" &
-network=$!
+in_tools 'exec sh tests/infrastructure/permissions-inside.sh' \
+  > "$ANSWERS/permissions" 2> "$ANSWERS/permissions.log" &
+permissions=$!
 # De las claves se listan el nombre, el dueño y los permisos, nunca el contenido.
 docker compose run --rm --no-deps -T --entrypoint sh secrets -c '
   cd /secrets
@@ -101,11 +91,11 @@ originals/rabbitmq_worker 64" "$(cat "$ANSWERS/secrets")"
 wait "$rabbitmq" || failures=$((failures + $?))
 wait "$tasks" || failures=$((failures + $?))
 wait "$reports" || failures=$((failures + $?))
-wait "$network" || failures=$((failures + $?))
+wait "$permissions" || failures=$((failures + $?))
 wait "$entrance" || failures=$((failures + $?))
-cat "$ANSWERS/rabbitmq" "$ANSWERS/tasks" "$ANSWERS/reports" "$ANSWERS/network" "$ANSWERS/entrance"
+cat "$ANSWERS/rabbitmq" "$ANSWERS/tasks" "$ANSWERS/reports" "$ANSWERS/permissions" "$ANSWERS/entrance"
 
-# Los registros se leen al final: ya incluyen los errores que provocan inside-network.sh y entrance.sh.
+# Los registros se leen al final: ya incluyen los errores que provocan permissions-inside.sh y entrance.sh.
 docker compose logs --no-color > "$ANSWERS/logs" 2>&1
 logged() { if grep -q "$1" "$ANSWERS/logs"; then echo yes; else echo no; fi; }
 expect_equal "the provoked errors are in the PostgreSQL log" "yes" "$(logged 'users_email_key')"
@@ -113,7 +103,7 @@ expect_equal "the provoked slow query is in the PostgreSQL log" "yes" "$(logged 
 expect_equal "no log has emails, passwords, titles, searches or hashes" "no" "$(logged 'private-marker')"
 
 if ((failures > 0)); then
-  cat "$ANSWERS/secrets.log" "$ANSWERS/network.log"
+  cat "$ANSWERS/secrets.log" "$ANSWERS/permissions.log"
   printf '\n%s checks failed\n' "$failures"
   exit 1
 fi

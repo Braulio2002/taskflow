@@ -73,7 +73,7 @@ SELECT pg_temp.expect_violation('reports_expiry_check', $$UPDATE reports SET exp
 SELECT pg_temp.expect_violation('reports_result_check', $$UPDATE reports SET ready_at = now(), calculated_at = now()$$);
 SELECT pg_temp.expect_violation('reports_failure_code_check', $$UPDATE reports SET failed_at = now()$$);
 SELECT pg_temp.expect_violation('reports_single_outcome_check',
-  $$UPDATE reports SET ready_at = now(), calculated_at = now(), result = '{}', failed_at = now(), failure_code = 'EXPIRED'$$);
+  $$UPDATE reports SET ready_at = now(), calculated_at = now(), result = '{}', failed_at = now(), failure_code = 'REPORT_TIMED_OUT'$$);
 
 
 -- Nada queda a nombre de una persona o una sesión que no existe.
