@@ -784,7 +784,7 @@
             "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
           },
           "409": {
-            "description": "`TASK_ALREADY_DELETED`: The task that this request created was deleted.",
+            "description": "`TASK_ALREADY_DELETED`: The task that this request created was deleted. `TASK_LIMIT_REACHED`: The person already has as many tasks as allowed.",
             "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
           },
           "413": {

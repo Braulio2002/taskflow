@@ -45,6 +45,7 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 | BR-07 | Cada persona tiene como máximo un reporte en marcha | |
 | BR-08 | El promedio se calcula en milisegundos y se entrega en segundos enteros, redondeado hacia abajo. Sin tareas completadas no hay promedio | 1.5 s y 2.5 s dan 2 s |
 | BR-09 | Las fechas de una tarea nunca retroceden. Si el reloj se atrasa, se usa la fecha del paso anterior | Creada a las 9:00:05 y empezada con el reloj en 9:00:03: queda 9:00:05 |
+| BR-10 | Cada persona tiene como máximo 20 000 tareas, para que una sola cuenta no agote al worker. Al llegar, eliminar una deja crear otra | La 20 001 responde `409` |
 
 ## Requisitos no funcionales
 

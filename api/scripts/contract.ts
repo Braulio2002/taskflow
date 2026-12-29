@@ -14,6 +14,7 @@ export async function createContract(): Promise<string> {
     publicOrigin: 'http://localhost:8080',
     masterKey: new Uint8Array(32),
     requestsPerMinute: 1,
+    tasksPerPerson: 1,
     reportsPerHour: 1,
     reportsDirectory: 'unused',
   };

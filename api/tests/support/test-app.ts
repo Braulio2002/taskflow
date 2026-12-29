@@ -10,6 +10,8 @@ export const PUBLIC_ORIGIN = 'http://localhost:8080';
 /** Pocas, para llegar al límite enseguida, y más de las que usa cualquier otra prueba. */
 export const REQUESTS_PER_MINUTE = 60;
 export const REPORTS_PER_HOUR = 3;
+/** Más de las que crea cualquier otra prueba con peticiones. */
+export const TASKS_PER_PERSON = 100;
 export const MASTER_KEY = new Uint8Array(64).fill(42);
 
 interface Options {
@@ -55,6 +57,7 @@ export class TestApp {
         publicOrigin,
         masterKey: MASTER_KEY,
         requestsPerMinute: REQUESTS_PER_MINUTE,
+        tasksPerPerson: TASKS_PER_PERSON,
         reportsPerHour: REPORTS_PER_HOUR,
         reportsDirectory,
       },

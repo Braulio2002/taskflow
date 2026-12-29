@@ -18,17 +18,18 @@ export interface TasksFeatureOptions {
   readonly database: Database;
   readonly clock: Clock;
   readonly ids: IdGenerator;
+  readonly tasksPerPerson: number;
 }
 
 /** Conecta las piezas de la feature. Se registra dentro de la zona privada, que ya sabe quién es la persona. */
 export async function registerTasks(privateArea: FastifyInstance, options: TasksFeatureOptions): Promise<void> {
-  const { database, clock, ids } = options;
+  const { database, clock, ids, tasksPerPerson } = options;
   const unitOfWork = new KyselyTasksUnitOfWork(database, ids);
   const reader = new KyselyTaskReader(database.$extendTables<TasksTables>());
 
   await privateArea.register(tasksRoutes, {
     prefix: '/api/v1',
-    createTask: new CreateTask({ unitOfWork, clock, ids }),
+    createTask: new CreateTask({ unitOfWork, clock, ids, tasksPerPerson }),
     listTasks: new ListTasks(reader),
     summarizeTasks: new SummarizeTasks(reader),
     getTask: new GetTask(reader),

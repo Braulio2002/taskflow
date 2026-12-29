@@ -42,7 +42,7 @@ type Server = Parameters<FastifyPluginAsyncZod>[0];
 const common = { tags: ['Tareas'], ...privateRoute };
 const { VALIDATION_FAILED } = httpProblems;
 const { TASK_NOT_FOUND, TRANSITION_NOT_ALLOWED, TASK_CHANGED_MEANWHILE } = tasksProblems;
-const { IDEMPOTENCY_KEY_REUSED, TASK_ALREADY_DELETED } = tasksProblems;
+const { IDEMPOTENCY_KEY_REUSED, TASK_ALREADY_DELETED, TASK_LIMIT_REACHED } = tasksProblems;
 
 const NO_DESCRIPTION = '' as TaskDescription;
 
@@ -66,7 +66,13 @@ function addCreateTask(server: Server, { createTask }: TasksRoutesOptions): void
     response: {
       201: jsonResponse('La tarea quedó creada', taskResponse),
       200: jsonResponse('Este mismo envío ya la había creado antes', taskResponse),
-      ...problemResponses({ ...inputProblems, IDEMPOTENCY_KEY_REUSED, TASK_ALREADY_DELETED, ...privateProblems }),
+      ...problemResponses({
+        ...inputProblems,
+        IDEMPOTENCY_KEY_REUSED,
+        TASK_ALREADY_DELETED,
+        TASK_LIMIT_REACHED,
+        ...privateProblems,
+      }),
     },
   };
   server.post('/tasks', { schema }, async (request, reply) => {

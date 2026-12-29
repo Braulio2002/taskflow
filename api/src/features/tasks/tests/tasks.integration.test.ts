@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Person, type TaskView } from '../../../../tests/support/person.ts';
-import { TestApp } from '../../../../tests/support/test-app.ts';
+import { TASKS_PER_PERSON, TestApp } from '../../../../tests/support/test-app.ts';
 
 let app: TestApp;
 let person: Person;
@@ -116,6 +116,23 @@ describe('POST /tasks with an idempotency key', () => {
 });
 
 describe('POST /tasks when the person cannot create', () => {
+  it('BR-10 with one place left, only one of two requests at once gets it', async () => {
+    await sql`
+      INSERT INTO tasks (id, user_id, title, title_search, description, status, created_at, updated_at, version)
+      SELECT uuidv7(), ${person.id}, 'Tarea ' || number, 'tarea ' || number, '', 'pending', now(), now(), 1
+      FROM generate_series(1, ${TASKS_PER_PERSON - 1}::int) AS number`.execute(app.database);
+    const responses = await Promise.all(
+      ['Una', 'Otra'].map(async (title) => person.send('POST', '/tasks', { payload: { title } })),
+    );
+    expect(responses.map(({ statusCode }) => statusCode).sort((a, b) => a - b)).toEqual([201, 409]);
+    expect(responses.find(({ statusCode }) => statusCode === 409)?.json()).toMatchObject({
+      code: 'TASK_LIMIT_REACHED',
+    });
+
+    const someoneElse = await Person.signUp(app.server);
+    expect((await someoneElse.send('POST', '/tasks', { payload: { title: 'Llamar' } })).statusCode).toBe(201);
+  });
+
   it('FR-05 a token whose account no longer exists cannot create anything', async () => {
     await sql`DELETE FROM users WHERE id = ${person.id}`.execute(app.database);
     const response = await person.send('POST', '/tasks', { payload: { title: 'Llamar' } });

@@ -9,6 +9,7 @@ import { InMemoryTasks } from './in-memory-tasks.ts';
 
 const ownerId = 'user-1' as UserId;
 export const unknownId = 'nobody-has-it' as TaskId;
+export const TASKS_PER_PERSON = 3;
 
 export function contentOf(title: string, description = ''): TaskContent {
   return { title: title as TaskTitle, description: description as TaskDescription };
@@ -33,7 +34,7 @@ export class TasksHarness {
       },
     };
     const shared = { unitOfWork: this.store, clock };
-    this.#createTask = new CreateTask({ ...shared, ids });
+    this.#createTask = new CreateTask({ ...shared, ids, tasksPerPerson: TASKS_PER_PERSON });
     this.#editTask = new EditTask(shared);
     this.#changeTaskStatus = new ChangeTaskStatus(shared);
     this.#deleteTask = new DeleteTask(shared);

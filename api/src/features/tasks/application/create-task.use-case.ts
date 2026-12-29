@@ -2,7 +2,7 @@ import type { Clock } from '../../../shared/application/clock.ts';
 import type { IdGenerator } from '../../../shared/application/id-generator.ts';
 import type { UserId } from '../../../shared/domain/user-id.ts';
 import { createTask, type Task, type TaskContent, type TaskId } from '../domain/task.ts';
-import { IdempotencyKeyReusedError, TaskAlreadyDeletedError } from '../domain/tasks.errors.ts';
+import { IdempotencyKeyReusedError, TaskAlreadyDeletedError, TaskLimitReachedError } from '../domain/tasks.errors.ts';
 import { taskSaved } from './task-events.ts';
 import type { TasksStores, TasksUnitOfWork } from './tasks.ports.ts';
 
@@ -23,6 +23,7 @@ interface Dependencies {
   readonly unitOfWork: TasksUnitOfWork;
   readonly clock: Clock;
   readonly ids: IdGenerator;
+  readonly tasksPerPerson: number;
 }
 
 /** FR-05: crea una tarea pendiente. Repetir el mismo envío devuelve la que ya existe. */
@@ -34,10 +35,11 @@ export class CreateTask {
   }
 
   async execute({ ownerId, content, idempotencyKey }: CreateTaskCommand): Promise<CreatedTask> {
-    const { unitOfWork, clock, ids } = this.#deps;
+    const { unitOfWork, clock, ids, tasksPerPerson } = this.#deps;
     return unitOfWork.run(ownerId, async (stores) => {
       const previous = idempotencyKey && (await this.#findPrevious(stores, idempotencyKey, content));
       if (previous) return { task: previous, isNew: false };
+      if ((await stores.tasks.count()) >= tasksPerPerson) throw new TaskLimitReachedError();
 
       const task = createTask(ids.next() as TaskId, content, clock.now());
       await stores.tasks.add(task);

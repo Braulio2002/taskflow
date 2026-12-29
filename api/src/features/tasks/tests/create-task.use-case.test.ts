@@ -1,12 +1,36 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { IdempotencyKeyReusedError, TaskAlreadyDeletedError } from '../domain/tasks.errors.ts';
-import { TasksHarness } from './support/tasks-harness.ts';
+import { IdempotencyKeyReusedError, TaskAlreadyDeletedError, TaskLimitReachedError } from '../domain/tasks.errors.ts';
+import { TASKS_PER_PERSON, TasksHarness } from './support/tasks-harness.ts';
 
 const idempotencyKey = 'one-click';
 
 let harness: TasksHarness;
 beforeEach(() => {
   harness = new TasksHarness();
+});
+
+describe('CreateTask with as many tasks as one person can have', () => {
+  beforeEach(async () => {
+    for (let count = 1; count < TASKS_PER_PERSON; count += 1) await harness.create();
+    await harness.create('La última', { idempotencyKey });
+  });
+
+  it('BR-10 does not create another one', async () => {
+    await expect(harness.create('Una más')).rejects.toThrow(TaskLimitReachedError);
+    expect(harness.store.tasks.size).toBe(TASKS_PER_PERSON);
+    expect(harness.eventTypes).toHaveLength(TASKS_PER_PERSON);
+  });
+
+  it('BR-10 repeating the request of the last one still returns it', async () => {
+    const { task, isNew } = await harness.create('La última', { idempotencyKey });
+    expect([task.title, isNew]).toEqual(['La última', false]);
+  });
+
+  it('BR-10 deleting one makes room for another', async () => {
+    const [first] = harness.store.tasks.values();
+    if (first) await harness.delete(first.id);
+    await expect(harness.create('Una más')).resolves.toMatchObject({ isNew: true });
+  });
 });
 
 describe('CreateTask', () => {

@@ -43,7 +43,17 @@ export class TaskAlreadyDeletedError extends DomainError {
   }
 }
 
+/** Sin un tope, una sola cuenta agotaría la memoria del worker al pedir su reporte (BR-10). */
+export class TaskLimitReachedError extends DomainError {
+  readonly code = 'TASK_LIMIT_REACHED';
+
+  constructor() {
+    super('The person already has as many tasks as allowed');
+  }
+}
+
 export type TasksError =
+  | TaskLimitReachedError
   | TaskNotFoundError
   | TransitionNotAllowedError
   | TaskChangedMeanwhileError

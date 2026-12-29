@@ -25,6 +25,7 @@ export class InMemoryTasks implements TasksUnitOfWork {
     return {
       tasks: {
         find: async (id) => Promise.resolve(this.tasks.get(id)),
+        count: async () => Promise.resolve(this.tasks.size),
         add: async (task) => {
           await Promise.resolve(this.tasks.set(task.id, task));
         },

@@ -2,6 +2,7 @@ import type { UserId } from '../../../shared/domain/user-id.ts';
 import type { TaskRepository } from '../application/tasks.ports.ts';
 import { toSearchText } from '../domain/search-text.ts';
 import type { Task, TaskId } from '../domain/task.ts';
+import { countTasks } from './count-tasks.ts';
 import { TASK_COLUMNS, toTask } from './task.row.ts';
 import type { TasksDatabase } from './tasks.tables.ts';
 
@@ -23,6 +24,10 @@ export class KyselyTaskRepository implements TaskRepository {
       .where('id', '=', id)
       .executeTakeFirst();
     return row && toTask(row);
+  }
+
+  count(): Promise<number> {
+    return countTasks(this.#database, this.#ownerId);
   }
 
   async add(task: Task): Promise<void> {

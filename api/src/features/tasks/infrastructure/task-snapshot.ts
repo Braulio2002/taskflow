@@ -1,8 +1,8 @@
 import type { Database } from '../../../core/database/database.ts';
-import { toSafeInteger } from '../../../core/database/safe-integer.ts';
 import type { JsonObject } from '../../../shared/application/event-recorder.ts';
 import type { UserId } from '../../../shared/domain/user-id.ts';
 import { toWorkerTask } from '../application/task-events.ts';
+import { countTasks } from './count-tasks.ts';
 import { TASK_COLUMNS, toTask } from './task.row.ts';
 import type { TasksDatabase, TasksTables } from './tasks.tables.ts';
 
@@ -17,13 +17,8 @@ export class TaskSnapshot {
     this.#ownerId = ownerId;
   }
 
-  async count(): Promise<number> {
-    const { tasks } = await this.#database
-      .selectFrom('tasks')
-      .select((eb) => eb.fn.countAll<string>().as('tasks'))
-      .where('user_id', '=', this.#ownerId)
-      .executeTakeFirstOrThrow();
-    return toSafeInteger(tasks);
+  count(): Promise<number> {
+    return countTasks(this.#database, this.#ownerId);
   }
 
   async *parts(size: number): AsyncGenerator<readonly JsonObject[]> {

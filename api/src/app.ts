@@ -14,7 +14,7 @@ import type { Clock } from './shared/application/clock.ts';
 export interface AppDependencies {
   readonly config: Pick<
     Config,
-    'publicOrigin' | 'masterKey' | 'requestsPerMinute' | 'reportsPerHour' | 'reportsDirectory'
+    'publicOrigin' | 'masterKey' | 'requestsPerMinute' | 'tasksPerPerson' | 'reportsPerHour' | 'reportsDirectory'
   >;
   readonly database: Database;
   readonly logger: Logger;
@@ -35,9 +35,9 @@ export async function createApp({ config, database, logger, clock }: AppDependen
     masterKey: config.masterKey,
     publicOrigin: config.publicOrigin,
   });
-  const { requestsPerMinute, reportsPerHour, reportsDirectory } = config;
+  const { requestsPerMinute, tasksPerPerson, reportsPerHour, reportsDirectory } = config;
   await registerPrivateArea(server, { authenticate, requestsPerMinute }, async (area) => {
-    await registerTasks(area, { database, clock, ids });
+    await registerTasks(area, { database, clock, ids, tasksPerPerson });
     await registerReports(area, { database, clock, ids, reportsPerHour, reportsDirectory });
   });
   return server;

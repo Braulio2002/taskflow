@@ -7,6 +7,7 @@ import type { Task, TaskContent, TaskId, TaskStatus } from '../domain/task.ts';
 /** Las tareas de la persona que abrió la unidad de trabajo. Las de los demás no se ven desde aquí. */
 export interface TaskRepository {
   find(id: TaskId): Promise<Task | undefined>;
+  count(): Promise<number>;
   add(task: Task): Promise<void>;
   update(task: Task, now: Date): Promise<void>;
   /** Dice si había algo que borrar. */

@@ -6,6 +6,7 @@ const environmentSchema = z.object({
   TASKFLOW_PUBLIC_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:8080'),
   TASKFLOW_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   TASKFLOW_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(600),
+  TASKFLOW_TASKS_PER_PERSON: z.coerce.number().int().min(1).default(20_000),
   TASKFLOW_REPORTS_PER_HOUR: z.coerce.number().int().min(1).default(30),
   HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   DATABASE_HOST: z.string().min(1).default('postgres'),
@@ -42,6 +43,8 @@ export interface Config {
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error';
   /** Lo que una persona puede pedir. Lo cuenta cada copia de la API por su lado. */
   readonly requestsPerMinute: number;
+  /** Las tareas que una persona puede tener. */
+  readonly tasksPerPerson: number;
   /** Los reportes que una persona puede pedir. Se cuentan en la base, así que vale para todas las copias. */
   readonly reportsPerHour: number;
   /** Donde el worker deja los archivos. La API solo los lee. */
@@ -71,6 +74,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv): Config {
     publicOrigin: new URL(values.TASKFLOW_PUBLIC_URL).origin,
     logLevel: values.TASKFLOW_LOG_LEVEL,
     requestsPerMinute: values.TASKFLOW_REQUESTS_PER_MINUTE,
+    tasksPerPerson: values.TASKFLOW_TASKS_PER_PERSON,
     reportsPerHour: values.TASKFLOW_REPORTS_PER_HOUR,
     reportsDirectory: values.REPORTS_DIRECTORY,
     httpPort: values.HTTP_PORT,
