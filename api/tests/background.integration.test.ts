@@ -20,8 +20,9 @@ const RESULT = {
 let app: TestApp;
 let person: Person;
 
-function backgroundOf({ database, logs, clock }: TestApp): BackgroundWork {
-  const rabbitMq = inject('rabbitMq').api;
+function backgroundOf({ database, logs, clock }: TestApp, rabbitMqPort?: number): BackgroundWork {
+  const { api } = inject('rabbitMq');
+  const rabbitMq = { ...api, port: rabbitMqPort ?? api.port };
   return createBackgroundWork({ config: { rabbitMq }, database, logger: logs.logger, clock });
 }
 
@@ -144,5 +145,66 @@ describe('the API with the other answers of the worker', () => {
     await worker.answer({ ownerId: crypto.randomUUID(), type: 'report.generated', data, to: request });
     await expect.poll(() => app.logs.text, WAIT).toContain('the account no longer exists');
     expect(await statusOf(reportId)).toBe('in_progress');
+  });
+});
+
+async function countOf(table: string): Promise<number> {
+  const { rows } = await sql<{ total: string }>`
+      SELECT count(*) AS total FROM ${sql.table(table)} WHERE user_id = ${person.id}`.execute(app.database);
+  return Number(rows[0]?.total);
+}
+
+const counts = async (): Promise<number[]> =>
+  Promise.all(['reports', 'outbox_events', 'sessions', 'idempotency_keys'].map(countOf));
+
+/** Una cuenta con algo en cada tabla, que se guardó hace tantos días. */
+async function agedAccount(days: { long: number; week: number; day: number }): Promise<Person> {
+  person = await Person.signUp(app.server);
+  const headers = { 'idempotency-key': crypto.randomUUID() };
+  await person.send('POST', '/tasks', { payload: { title: 'Llamar' }, headers });
+  await person.requestReport();
+  const ago = (count: number): Date => new Date(app.now.getTime() - count * 86_400_000);
+  const { id } = person;
+  // El pedido del reporte sigue esperando su envío: ese evento no se borra nunca.
+  await sql`UPDATE outbox_events SET occurred_at = ${ago(days.long)} WHERE user_id = ${id}`.execute(app.database);
+  await sql`UPDATE outbox_events SET published_at = ${ago(days.long)}, payload = NULL
+      WHERE user_id = ${id} AND event_type = 'task.created'`.execute(app.database);
+  await sql`UPDATE reports SET requested_at = ${ago(days.long)} WHERE user_id = ${id}`.execute(app.database);
+  await sql`UPDATE sessions SET created_at = ${ago(90)}, revoked_at = ${ago(days.week)}
+      WHERE user_id = ${id}`.execute(app.database);
+  await sql`UPDATE idempotency_keys SET created_at = ${ago(days.day)} WHERE user_id = ${id}`.execute(app.database);
+  return person;
+}
+
+describe('the daily cleanup', () => {
+  it('deletes what is too old when the API starts, and nothing else', async () => {
+    const recent = await agedAccount({ long: 29, week: 6, day: 0.9 });
+    const old = await agedAccount({ long: 31, week: 8, day: 1.1 });
+    const [recentKey, oldKey] = [
+      crypto.getRandomValues(new Uint8Array(32)),
+      crypto.getRandomValues(new Uint8Array(32)),
+    ];
+    for (const [key, days] of [
+      [recentKey, 0.9],
+      [oldKey, 1.1],
+    ] as const) {
+      const startedAt = new Date(app.now.getTime() - days * 86_400_000);
+      await sql`INSERT INTO sign_in_attempts VALUES (${Buffer.from(key)}, 1, ${startedAt})`.execute(app.database);
+    }
+    // Sin RabbitMQ no se publica nada: así se ve que un evento que todavía espera no se borra.
+    const background = backgroundOf(app, 1);
+    background.start();
+    await expect.poll(async () => (await counts())[3], WAIT).toBe(0);
+    await background.stop();
+
+    expect(await counts()).toEqual([0, 1, 0, 0]);
+    person = recent;
+    expect(await counts()).toEqual([1, 2, 1, 1]);
+    expect((await old.send('GET', '/tasks/summary')).json()).toMatchObject({ pending: 1 });
+    const { rows } = await sql<{ attempt_key: Buffer }>`
+      SELECT attempt_key FROM sign_in_attempts WHERE attempt_key IN (${Buffer.from(recentKey)}, ${Buffer.from(oldKey)})`.execute(
+      app.database,
+    );
+    expect(rows).toEqual([{ attempt_key: Buffer.from(recentKey) }]);
   });
 });

@@ -1,10 +1,11 @@
 import { sql } from 'kysely';
 import { Client } from 'pg';
-import { afterEach, describe, expect, inject, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, inject, it, vi } from 'vitest';
 import { NetworkLink } from '../../../tests/support/network-link.ts';
 import { TestApp } from '../../../tests/support/test-app.ts';
 import type { Database } from '../database/database.ts';
 import { isDatabaseUnavailable } from '../database/database-errors.ts';
+import { BATCH_SIZE, deleteInBatches } from '../database/delete-in-batches.ts';
 
 /** Un puerto que nadie usa: la conexión se rechaza al instante, igual que con PostgreSQL detenido. */
 const CLOSED_PORT = 1;
@@ -25,6 +26,43 @@ async function closeFromTheServer(processId: number | undefined): Promise<void> 
 }
 
 let app: TestApp;
+
+describe('deleteInBatches', () => {
+  beforeEach(async () => {
+    app = await TestApp.start();
+  });
+  afterEach(async () => {
+    await app.stop();
+  });
+
+  /** Tantos intentos de ingreso viejos como se pida, que esta prueba reconoce por su cuenta de fallos. */
+  async function addAttempts(count: number, mark: number): Promise<void> {
+    await sql`
+      INSERT INTO sign_in_attempts (attempt_key, failures, window_started_at)
+      SELECT sha256((${crypto.randomUUID()}::text || n)::bytea), ${mark}, ${app.now} FROM generate_series(1, ${count}) n`.execute(
+      app.database,
+    );
+  }
+
+  const deleteMarked = (mark: number) => (batchSize: number) => sql`
+    DELETE FROM sign_in_attempts
+    WHERE attempt_key IN (SELECT attempt_key FROM sign_in_attempts WHERE failures = ${mark} LIMIT ${batchSize})`;
+
+  it('goes on until nothing is left, and says how many there were', async () => {
+    const mark = 1_000_001;
+    await addAttempts(2 * BATCH_SIZE + 7, mark);
+    const cleanup = { database: app.database, stopping: new AbortController().signal };
+    expect(await deleteInBatches(cleanup, deleteMarked(mark))).toBe(2 * BATCH_SIZE + 7);
+    expect(await deleteInBatches(cleanup, deleteMarked(mark))).toBe(0);
+  });
+
+  it('stops after the batch in hand when it is asked to stop', async () => {
+    const mark = 1_000_002;
+    await addAttempts(BATCH_SIZE + 1, mark);
+    const cleanup = { database: app.database, stopping: AbortSignal.abort() };
+    expect(await deleteInBatches(cleanup, deleteMarked(mark))).toBe(BATCH_SIZE);
+  });
+});
 
 function stopTheAppAfterEach(): void {
   afterEach(async () => {
