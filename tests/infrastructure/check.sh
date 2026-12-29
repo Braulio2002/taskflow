@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Comprueba la base del sistema en marcha: arranque, claves, permisos, colas y registros.
+# Comprueba el sistema en marcha: arranque, claves, permisos, colas, puerta de entrada y registros.
 # Uso: docker compose up --build -d && bash tests/infrastructure/check.sh
 set -euo pipefail
 # Git Bash en Windows no debe traducir las rutas que son de los contenedores.
@@ -27,8 +27,23 @@ expect_equal "FR-19 the secrets are created" "exited 0" "$(wait_for taskflow-sec
 expect_equal "FR-19 the migrations finish" "exited 0" "$(wait_for taskflow-migrations "$OUTCOME" '^exited')"
 expect_equal "FR-19 RabbitMQ is ready" "healthy" \
   "$(wait_for taskflow-rabbitmq '{{.State.Health.Status}}' '^healthy$')"
+expect_equal "FR-19 the web is ready, and so is the API behind it" "healthy" \
+  "$(wait_for taskflow-web '{{.State.Health.Status}}' '^healthy$')"
 
-# Los tres grupos son independientes, así que van a la vez.
+# De cada servicio que queda en marcha: su usuario, si su disco es de solo lectura, sus permisos y sus puertos.
+# La API puede tener varias copias. Son iguales, así que cuentan como una.
+LIMITS='{{index .Config.Labels "com.docker.compose.service"}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}}'
+LIMITS+=' {{.HostConfig.CapDrop}} {{if .HostConfig.CapAdd}}{{.HostConfig.CapAdd}} {{end}}{{range .HostConfig.PortBindings}}{{(index . 0).HostIp}}{{end}}'
+running=$(docker compose ps --quiet)
+# shellcheck disable=SC2086 # son varios identificadores, uno por contenedor
+expect_equal "each service runs without privileges, and only the web has a port" "api 1000:1000 true [ALL]
+postgres 70:70 true [ALL]
+rabbitmq 100:101 true [ALL]
+web 101:101 true [ALL] 127.0.0.1" "$(docker inspect --format "$LIMITS" $running | sed 's/ *$//' | sort -u)"
+
+# Los cuatro grupos son independientes, así que van a la vez.
+bash tests/infrastructure/entrance.sh > "$ANSWERS/entrance" 2>&1 &
+entrance=$!
 bash tests/infrastructure/rabbitmq.sh > "$ANSWERS/rabbitmq" 2>&1 &
 rabbitmq=$!
 # El script entra como un archivo comprimido y no montando la carpeta: así no importan los permisos del clon.
@@ -75,14 +90,15 @@ originals/rabbitmq_worker 64" "$(cat "$ANSWERS/secrets")"
 # Cada script termina con la cantidad de comprobaciones que fallaron.
 wait "$rabbitmq" || failures=$((failures + $?))
 wait "$network" || failures=$((failures + $?))
-cat "$ANSWERS/rabbitmq" "$ANSWERS/network"
+wait "$entrance" || failures=$((failures + $?))
+cat "$ANSWERS/rabbitmq" "$ANSWERS/network" "$ANSWERS/entrance"
 
-# Los registros se leen al final: ya incluyen los errores que provoca inside-network.sh.
-docker compose logs --no-color postgres > "$ANSWERS/logs" 2>&1
+# Los registros se leen al final: ya incluyen los errores que provocan inside-network.sh y entrance.sh.
+docker compose logs --no-color > "$ANSWERS/logs" 2>&1
 logged() { if grep -q "$1" "$ANSWERS/logs"; then echo yes; else echo no; fi; }
 expect_equal "the provoked errors are in the PostgreSQL log" "yes" "$(logged 'users_email_key')"
 expect_equal "the provoked slow query is in the PostgreSQL log" "yes" "$(logged 'duration: .*pg_sleep')"
-expect_equal "the PostgreSQL log has no emails, titles or hashes" "no" "$(logged 'private-marker')"
+expect_equal "no log has emails, passwords, searches or hashes" "no" "$(logged 'private-marker')"
 
 if ((failures > 0)); then
   cat "$ANSWERS/secrets.log" "$ANSWERS/network.log"
