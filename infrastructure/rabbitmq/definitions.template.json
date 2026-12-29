@@ -85,7 +85,8 @@
       "priority": 0,
       "definition": {
         "message-ttl": 604800000,
-        "max-length-bytes": 67108864
+        "max-length-bytes": 67108864,
+        "delivery-limit": -1
       }
     }
   ],

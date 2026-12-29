@@ -50,7 +50,7 @@ limits_of() {
   printf '[{dead-letter-exchange,taskflow.dead},{dead-letter-routing-key,%s},{dead-letter-strategy,at-least-once},' "$1"
   printf '{delivery-limit,2},{max-length-bytes,67108864},{overflow,reject-publish}]'
 }
-DEAD_LIMITS='[{max-length-bytes,67108864},{message-ttl,604800000}]'
+DEAD_LIMITS='[{delivery-limit,-1},{max-length-bytes,67108864},{message-ttl,604800000}]'
 expect_equal "the queues have the expected type, single active consumer and limits" \
   "api.results quorum [{x-queue-type,quorum}] $(limits_of api.results)
 api.results.dead quorum [{x-queue-type,quorum}] $DEAD_LIMITS
