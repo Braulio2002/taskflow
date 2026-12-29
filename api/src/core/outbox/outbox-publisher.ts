@@ -2,7 +2,7 @@ import type { Clock } from '../../shared/application/clock.ts';
 import type { Database } from '../database/database.ts';
 import { failureReason } from '../logging/failure-reason.ts';
 import type { Logger } from '../logging/logger.ts';
-import type { OpenPublisherChannel, OutgoingMessage, PublisherChannel } from '../messaging/rabbitmq.ts';
+import type { OpenPublisherChannel, OutgoingMessage, PublisherChannel } from '../messaging/rabbitmq-publisher.ts';
 import { Backoff, pause } from '../time/backoff.ts';
 import { OutboxQueue, type PendingEvent } from './outbox-queue.ts';
 

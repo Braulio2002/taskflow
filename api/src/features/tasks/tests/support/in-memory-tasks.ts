@@ -44,9 +44,7 @@ export class InMemoryTasks implements TasksUnitOfWork {
         },
       },
       events: {
-        record: async (event) => {
-          await Promise.resolve(this.events.push(event));
-        },
+        record: async (event) => Promise.resolve(this.events.push(event)),
       },
     };
   }

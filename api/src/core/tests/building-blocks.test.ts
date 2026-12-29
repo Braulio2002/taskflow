@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
+import { LogRecorder } from '../../../tests/support/log-recorder.ts';
 import { isDatabaseUnavailable, isUniqueViolation } from '../database/database-errors.ts';
 import { UuidV7Generator } from '../ids/uuid-v7-generator.ts';
 import { deriveKey } from '../security/derive-key.ts';
@@ -58,6 +59,18 @@ describe('systemClock', () => {
     const now = systemClock.now().getTime();
     expect(now).toBeGreaterThanOrEqual(before);
     expect(now).toBeLessThanOrEqual(Date.now());
+  });
+});
+
+describe('createLogger', () => {
+  it('a database error does not take the data of the row to the log', () => {
+    const logs = new LogRecorder();
+    const error = Object.assign(databaseError('23514', 'tasks_title_check'), { detail: 'Failing row: Llamar a Ana' });
+    logs.logger.error({ error }, 'request failed');
+    expect(logs.lines[0]).toMatchObject({
+      error: { type: 'DatabaseError', message: 'failed', code: '23514', constraint: 'tasks_title_check' },
+    });
+    expect(logs.text).not.toContain('Llamar a Ana');
   });
 });
 

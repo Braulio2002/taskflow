@@ -4,6 +4,7 @@ import type { IdGenerator } from '../../shared/application/id-generator.ts';
 import { UnauthenticatedError } from '../../shared/domain/unauthenticated.error.ts';
 import type { UserId } from '../../shared/domain/user-id.ts';
 import type { Database } from '../database/database.ts';
+import { toSafeInteger } from '../database/safe-integer.ts';
 import { requestContext } from '../logging/request-context.ts';
 import type { OutboxTables } from './outbox.tables.ts';
 
@@ -34,8 +35,9 @@ export class KyselyEventRecorder implements EventRecorder {
   }
 
   /** El número se suma en la misma transacción: si no se guarda el cambio, tampoco se gasta. */
-  async record({ type, taskId, data, occurredAt }: NewEvent): Promise<void> {
+  async record({ type, taskId, data, occurredAt }: NewEvent): Promise<number> {
     const eventId = this.#ids.next();
+    const context = requestContext.getStore();
     const { last_sequence: sequence } = await this.#database
       .updateTable('users')
       .set((eb) => ({ last_sequence: eb('last_sequence', '+', '1') }))
@@ -51,9 +53,11 @@ export class KyselyEventRecorder implements EventRecorder {
         event_type: type,
         task_id: taskId,
         payload: data,
-        correlation_id: requestContext.getStore()?.correlationId ?? eventId,
+        correlation_id: context?.correlationId ?? eventId,
+        causation_id: context?.causationId ?? null,
         occurred_at: occurredAt,
       })
       .execute();
+    return toSafeInteger(sequence);
   }
 }

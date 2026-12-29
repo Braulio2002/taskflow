@@ -2,7 +2,7 @@ import { createApp } from './app.ts';
 import { loadConfig } from './core/config/config.ts';
 import { createDatabase } from './core/database/database.ts';
 import { createLogger } from './core/logging/logger.ts';
-import { rabbitMqPublisher } from './core/messaging/rabbitmq.ts';
+import { rabbitMqPublisher } from './core/messaging/rabbitmq-publisher.ts';
 import { OutboxPublisher } from './core/outbox/outbox-publisher.ts';
 import { systemClock } from './core/time/system-clock.ts';
 

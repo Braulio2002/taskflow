@@ -12,6 +12,9 @@ export interface NewEvent {
 }
 
 export interface EventRecorder {
-  /** Le da el número siguiente de la persona y lo guarda en la misma transacción que el cambio (ADR 0002 y 0003). */
-  record(event: NewEvent): Promise<void>;
+  /**
+   * Le da el número siguiente de la persona y lo guarda en la misma transacción que el cambio (ADR 0002 y 0003).
+   * Devuelve ese número.
+   */
+  record(event: NewEvent): Promise<number>;
 }

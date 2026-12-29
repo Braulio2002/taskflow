@@ -1,14 +1,18 @@
-import { readFile } from 'node:fs/promises';
-import { Ajv2020 } from 'ajv/dist/2020.js';
 import { sql } from 'kysely';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { contractProblems } from '../../../tests/support/event-contract.ts';
 import type { LogLine } from '../../../tests/support/log-recorder.ts';
+import { MESSAGING_TURN_TIMEOUT_MS, takeMessagingTurn } from '../../../tests/support/messaging-turn.ts';
 import { Person } from '../../../tests/support/person.ts';
 import { QueueReader } from '../../../tests/support/queue-reader.ts';
 import { TestApp } from '../../../tests/support/test-app.ts';
 import type { UserId } from '../../shared/domain/user-id.ts';
 import { UuidV7Generator } from '../ids/uuid-v7-generator.ts';
-import { rabbitMqPublisher, type OpenPublisherChannel, type PublisherChannel } from '../messaging/rabbitmq.ts';
+import {
+  rabbitMqPublisher,
+  type OpenPublisherChannel,
+  type PublisherChannel,
+} from '../messaging/rabbitmq-publisher.ts';
 import { KyselyEventRecorder } from '../outbox/kysely-event-recorder.ts';
 import { OutboxPublisher } from '../outbox/outbox-publisher.ts';
 
@@ -18,6 +22,7 @@ let app: TestApp;
 let person: Person;
 const running: OutboxPublisher[] = [];
 
+beforeAll(takeMessagingTurn, MESSAGING_TURN_TIMEOUT_MS);
 beforeAll(async () => {
   app = await TestApp.start();
 });
@@ -79,11 +84,9 @@ describe('publishing to RabbitMQ', () => {
     await person.send('DELETE', `/tasks/${id.toUpperCase()}`);
     await expect.poll(received, WAIT).toEqual([1, 2, 3, 4, 5]);
 
-    const file = new URL('../../../../contracts/events/api-to-worker.schema.json', import.meta.url);
-    const ajv = new Ajv2020({ strict: false, validateFormats: false });
-    const isValid = ajv.compile(JSON.parse(await readFile(file, 'utf8')) as object);
+    const problemsOf = await contractProblems('api-to-worker');
     for (const { body, ...envelope } of queue.of(person.id)) {
-      expect([isValid(body), isValid.errors]).toEqual([true, null]);
+      expect(problemsOf(body)).toBeNull();
       expect(envelope).toEqual({
         routingKey: body.type,
         messageId: body.id,

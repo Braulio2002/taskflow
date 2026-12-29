@@ -22,6 +22,8 @@ export default defineConfig({
           include: ['{src,tests}/**/*.integration.test.ts'],
           globalSetup: ['tests/support/start-postgres.ts', 'tests/support/start-rabbitmq.ts'],
           testTimeout: 15_000,
+          // Arrancar la aplicación entera tarda más cuando varias pruebas empiezan a la vez en un equipo cargado.
+          hookTimeout: 30_000,
         },
       },
     ],

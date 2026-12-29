@@ -2,7 +2,7 @@ import type { ChannelModel } from 'amqplib';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { NetworkLink } from '../../../tests/support/network-link.ts';
 import { connectAs } from '../../../tests/support/queue-reader.ts';
-import { rabbitMqPublisher, type OutgoingMessage, type PublisherChannel } from '../messaging/rabbitmq.ts';
+import { rabbitMqPublisher, type OutgoingMessage, type PublisherChannel } from '../messaging/rabbitmq-publisher.ts';
 
 const CONFIRM_TIMEOUT_MS = 5000;
 
@@ -62,7 +62,7 @@ describe('RabbitMQ publisher channel', () => {
 
   it('NFR-08 the API can write only to its own exchange', async () => {
     channel = await rabbitMqPublisher(inject('rabbitMq').api, 'taskflow.results')();
-    await expect(channel.publish(newMessage())).rejects.toThrow();
+    await expect(channel.publish(newMessage())).rejects.toThrow('ACCESS_REFUSED');
   });
 });
 

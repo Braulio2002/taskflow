@@ -38,9 +38,16 @@ export class NetworkLink {
     await Promise.race([...this.#sockets].map(async (socket) => once(socket.unpipe().resume(), 'data')));
   }
 
+  /** Corta las conexiones y rechaza las nuevas, como un servidor que se apagó. */
   close(): void {
     for (const socket of this.#sockets) socket.destroy();
     this.#server.close();
+  }
+
+  /** Vuelve a atender en el mismo puerto. */
+  async reopen(port: number): Promise<void> {
+    this.#server.listen(port, LOCALHOST);
+    await once(this.#server, 'listening');
   }
 
   #join(from: Socket, to: Socket): void {
