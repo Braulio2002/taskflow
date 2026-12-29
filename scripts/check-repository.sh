@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Revisa lo que no es de un solo servicio: scripts, Dockerfiles, SQL, infraestructura,
-# workflows, documentos y claves. CI ejecuta este mismo archivo, así los dos dan la misma respuesta.
+# workflows, documentos, claves y fallas de seguridad en el código. CI ejecuta este mismo archivo, así los dos dan la misma respuesta.
 # Uso: bash scripts/check-repository.sh
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
@@ -14,14 +14,16 @@ SQLFLUFF=sqlfluff/sqlfluff:4.0.4@sha256:8abbddca6c8021f6263f150ffc8cf3289b62fe0a
 SQUAWK=ghcr.io/sbdchd/squawk:2.75.0@sha256:5c1fddeee26b652888ab773080539962ee39376a40b427be50109d973d167261
 ACTIONLINT=rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 GITLEAKS=zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+SEMGREP=semgrep/semgrep:1.183.0@sha256:2e45517a85e13a9cca14a2a00df6bb48affd66b8ebfae1b0991cd57578362fb0
 TRIVY=aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
 
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
 
-# in_container <imagen> <argumentos>: ejecuta una herramienta sobre el repositorio, sin poder escribir
+# in_container <imagen> <argumentos>: ejecuta una herramienta sobre el repositorio, sin poder escribir.
+# Como root dentro del contenedor, para leer también un clon con los permisos cerrados.
 in_container() {
-  docker run --rm --volume "$ROOT:/repo:ro" --workdir /repo "$@"
+  docker run --rm --user 0:0 --volume "$ROOT:/repo:ro" --workdir /repo "$@"
 }
 
 # files <patrón>: los archivos que Git publica o publicaría, y que existen
@@ -60,11 +62,16 @@ sql_style() { in_container "$SQLFLUFF" lint --processes 1 database; }
 
 # Solo la ida: la vuelta de una migración borra tablas a propósito.
 sql_safety() {
-  local file status=0
+  local file checked=0 status=0
   while IFS= read -r file; do
+    checked=$((checked + 1))
     sed '/^-- migrate:down/,$d' "$file" |
       in_container --interactive --platform linux/amd64 "$SQUAWK" --stdin-filepath "$file" || status=1
   done < <(files 'database/*.sql')
+  if ((checked == 0)); then
+    printf 'no migrations were found\n'
+    return 1
+  fi
   return "$status"
 }
 
@@ -76,6 +83,14 @@ infrastructure() {
 }
 
 compose() { docker compose config --quiet; }
+
+# Busca fallas de seguridad en el código. Las reglas se descargan, y no se envía nada del proyecto.
+# La regla excluida es EXC-006: está en docs/exceptions.md.
+code() {
+  on_published "$SEMGREP" 'semgrep scan --metrics off --error --quiet --timeout 30 \
+    --config p/default --config p/typescript --config p/react --config p/nodejs --config p/owasp-top-ten \
+    --exclude-rule generic.nginx.security.header-redefinition.header-redefinition .'
+}
 
 # Busca claves en los archivos que se publican y también en los commits anteriores.
 secrets() {
@@ -111,7 +126,7 @@ documents() {
   return "$status"
 }
 
-checks=(scripts dockerfiles sql_style sql_safety workflows infrastructure compose secrets documents)
+checks=(scripts dockerfiles sql_style sql_safety workflows infrastructure compose code secrets documents)
 pids=()
 for check in "${checks[@]}"; do
   "$check" > "$LOGS/$check" 2>&1 &

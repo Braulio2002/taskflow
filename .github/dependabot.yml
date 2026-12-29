@@ -10,8 +10,18 @@ updates:
       actions: { patterns: ["*"] }
 
   - package-ecosystem: docker
-    directories: [/infrastructure/tools, /infrastructure/postgres, /infrastructure/rabbitmq]
+    directories: [/api, /web, /infrastructure/tools, /infrastructure/postgres, /infrastructure/rabbitmq]
     schedule: { interval: weekly }
     cooldown: { default-days: 14 }
     groups:
       images: { patterns: ["*"] }
+
+  - package-ecosystem: npm
+    directories: [/api, /web]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
+      # Lo pequeño junto. Una versión mayor llega sola, porque puede pedir cambios.
+      packages:
+        patterns: ["*"]
+        update-types: [minor, patch]

@@ -35,6 +35,51 @@ jobs:
           persist-credentials: false
       - run: bash tests/infrastructure/migrations.sh
 
+  api:
+    name: API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: api/package.json
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      # Las de integración levantan un PostgreSQL de verdad. También falla si el contrato publicado no es el de las rutas.
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/package.json
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:size
+      - run: npm audit --audit-level=high
+
   # Lo mismo que hará quien evalúa: clonar y ejecutar un comando, en Intel y en ARM.
   clean-start:
     name: Clean start (${{ matrix.runner }})
@@ -49,10 +94,24 @@ jobs:
         with:
           persist-credentials: false
       # Como en un equipo con permisos cerrados (umask 077): el arranque no debe depender de eso.
-      - run: chmod -R go-rwx database infrastructure tests
+      - run: chmod -R go-rwx api web database infrastructure tests
       - run: docker compose up --build --detach
       - run: bash tests/infrastructure/check.sh
+      # Con dos copias de la API, para que nada dependa de que sea una sola.
+      - run: docker compose up --detach --wait --scale api=2 api web
       - run: bash tests/infrastructure/restart.sh
+      # El recorrido de una persona, en Chrome, Firefox, Safari y un teléfono. El resultado no depende del procesador.
+      - if: matrix.runner == 'ubuntu-24.04'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/package.json
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          npm ci --prefix web
+          npm exec --prefix web -- playwright install --with-deps chromium firefox webkit
+          npm run test:e2e --prefix web
       - run: bash scripts/scan-images.sh
       - if: failure()
         run: docker compose logs --no-color
