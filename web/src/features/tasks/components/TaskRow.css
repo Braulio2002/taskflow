@@ -1,0 +1,113 @@
+@layer components {
+  .task-row {
+    position: relative; /* el texto para lectores se desplaza con su fila */
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    border-radius: var(--radius-control);
+  }
+
+  .task-row:hover,
+  .task-row:has([aria-current]) {
+    background: var(--sky);
+  }
+
+  .task-row__title {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    font-weight: 500;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .task-row--in-progress .task-row__title {
+    font-weight: 600;
+  }
+
+  .task-row .task-row__title[aria-current] {
+    font-weight: 650;
+    color: var(--blue-deep);
+  }
+
+  .task-row__time {
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+  }
+
+  .task-row__check {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    color: var(--blue);
+    box-shadow: inset 0 0 0 2px var(--outline);
+  }
+
+  .task-row__check[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  /* El mismo aro que una pendiente, con el avance encima. */
+  .task-row--in-progress .task-row__check {
+    box-shadow: none;
+  }
+
+  .task-row--in-progress .progress-ring__track {
+    stroke: var(--outline);
+    stroke-width: 2px;
+  }
+
+  .task-row--completed .task-row__check {
+    font-size: 0.8125rem;
+    color: var(--surface);
+    background: var(--blue);
+    box-shadow: none;
+  }
+
+  /* Con los colores del sistema desaparecen la sombra y el fondo. */
+  @media (forced-colors: active) {
+    .task-row:has([aria-current]) {
+      outline: 2px solid;
+    }
+
+    .task-row__check {
+      border: 1px solid;
+    }
+
+    .task-row--completed .task-row__check {
+      color: ButtonText;
+    }
+  }
+
+  @media (width <= 860px) {
+    .task-row {
+      gap: 12px;
+      min-height: 52px;
+    }
+
+    /* Agranda la zona que se toca. */
+    .task-row__check {
+      position: relative;
+    }
+
+    .task-row__check::before {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+
+    .task-row__title {
+      min-height: 48px;
+      padding-block: 6px;
+      line-height: 1.3;
+    }
+  }
+}

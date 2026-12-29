@@ -9,12 +9,17 @@ const problemSchema = z.object({
   errors: z._default(z.array(z.object({ field: z.string(), code: z.string() })), []),
 });
 
-interface ApiRequest<Schema extends z.ZodMiniType> {
-  readonly method: 'GET' | 'POST' | 'DELETE';
+export interface ApiRequest<Schema extends z.ZodMiniType> {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly path: string;
   readonly body?: object;
   /** La forma de la respuesta correcta. Con `z.undefined()`, una respuesta sin contenido. */
   readonly schema: Schema;
+  readonly accessToken?: string | undefined;
+  /** La misma en cada reintento de un envío, para que la API lo haga una sola vez. */
+  readonly idempotencyKey?: string;
+  /** Para dejar de esperar una respuesta que ya no hace falta. */
+  readonly signal?: AbortSignal | undefined;
 }
 
 /** Pide algo a la API. Devuelve una respuesta ya validada o falla con un `ApiError`, nunca con otra cosa. */
@@ -28,17 +33,28 @@ export async function requestApi<Schema extends z.ZodMiniType>(request: ApiReque
   return parsed.data;
 }
 
-async function send({ method, path, body }: ApiRequest<z.ZodMiniType>, correlationId: string): Promise<Response> {
+async function send(request: ApiRequest<z.ZodMiniType>, correlationId: string): Promise<Response> {
+  const { method, path, body, signal } = request;
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
     return await fetch(`/api/v1${path}`, {
       method,
-      headers: { 'x-correlation-id': correlationId, ...(body && { 'content-type': 'application/json' }) },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: headersOf(request, correlationId),
+      signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
       ...(body && { body: JSON.stringify(body) }),
     });
   } catch (error) {
     throw new ApiError(toConnectionFailure(error, correlationId));
   }
+}
+
+function headersOf({ body, accessToken, idempotencyKey }: ApiRequest<z.ZodMiniType>, correlationId: string) {
+  return {
+    'x-correlation-id': correlationId,
+    ...(body && { 'content-type': 'application/json' }),
+    ...(accessToken !== undefined && { authorization: `Bearer ${accessToken}` }),
+    ...(idempotencyKey !== undefined && { 'idempotency-key': idempotencyKey }),
+  };
 }
 
 function toConnectionFailure(error: unknown, correlationId: string): ApiFailure {

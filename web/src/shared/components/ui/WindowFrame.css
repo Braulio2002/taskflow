@@ -42,8 +42,14 @@
       background: var(--surface);
     }
 
-    /* El aviso ocupa su lugar arriba. */
-    .frame__notice:not(:empty) + .window {
+    /* El aviso ocupa su lugar arriba, para no tapar la navegación, y sigue a la vista al desplazarse. */
+    .frame__notice {
+      position: sticky;
+      top: 8px;
+      z-index: var(--layer-notice);
+    }
+
+    .frame__notice:not(:empty) ~ .window {
       min-height: calc(100dvh - 60px);
     }
   }

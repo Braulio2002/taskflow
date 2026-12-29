@@ -8,28 +8,47 @@
     display: flex;
     align-items: center;
     gap: 11px;
-    min-height: 52px;
+
+    /* Todo lo que cabe va en un renglón. Lo que no, sigue en otro sin salirse. */
+    width: max-content;
     max-width: calc(100% - 32px);
+    min-height: 52px;
     padding: 5px 5px 5px 18px;
     border-radius: 99px;
-    background: var(--surface);
     box-shadow: 0 18px 40px -12px oklch(var(--shadow) / 70%);
     transform: translateX(-50%);
   }
 
   .notice > svg {
     font-size: 1.3125rem;
+  }
+
+  .notice--success {
+    color: var(--surface);
+    background: var(--ink);
+  }
+
+  .notice--success > svg {
+    color: var(--blue-soft);
+  }
+
+  .notice--error {
+    background: var(--surface);
+  }
+
+  .notice--error > svg {
     color: var(--red);
   }
 
-  .notice > .spin {
+  .notice--error > .spin {
     color: var(--blue);
   }
 
   .notice__text {
+    min-width: 0;
     padding-right: 12px;
     font-weight: 550;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .notice__action {
@@ -37,15 +56,31 @@
     padding: 0 18px;
     border-radius: 99px;
     font-weight: 650;
+  }
+
+  .notice--success .notice__action {
+    color: var(--ink);
+    background: var(--surface);
+  }
+
+  .notice--error .notice__action {
     color: var(--surface);
     background: var(--ink);
   }
 
-  .notice__action:hover {
+  .notice--success .notice__action:hover {
+    background: var(--sky-strong);
+  }
+
+  .notice--success .notice__action:focus-visible {
+    outline-color: var(--surface);
+  }
+
+  .notice--error .notice__action:hover {
     background: var(--blue-deep);
   }
 
-  .notice__action[aria-disabled='true'] {
+  .notice .notice__action[aria-disabled='true'] {
     cursor: default;
     color: var(--ink-disabled);
     background: var(--sky-strong);
@@ -64,12 +99,15 @@
     }
   }
 
-  /* En el celular ocupa su propio lugar arriba, para no tapar la navegación. */
   @media (width <= 860px) {
+    /* Lo que recibe el foco no queda debajo del aviso, ni siquiera su contorno. */
+    html:has(.notice) {
+      scroll-padding-top: 86px;
+    }
+
     .notice {
-      position: sticky;
-      top: 8px;
-      left: auto;
+      position: static;
+      width: auto;
       max-width: none;
       margin: 8px 12px 0;
       border-radius: var(--radius-window);
@@ -81,7 +119,27 @@
       flex: 1;
       line-height: 1.3;
       text-wrap: balance;
-      white-space: normal;
+    }
+  }
+
+  /* Muy ampliada, la ventana es tan baja que un título largo taparía lo que tiene el foco. Los lectores lo leen entero. */
+  @media (width <= 860px) and (height <= 480px) {
+    .notice__text {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+  }
+
+  @media (width <= 359px) {
+    .notice {
+      gap: 8px;
+      padding-left: 14px;
+    }
+
+    .notice__text {
+      padding-right: 4px;
     }
   }
 }

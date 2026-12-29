@@ -1,0 +1,14 @@
+@layer components {
+  .progress-ring {
+    fill: none;
+  }
+
+  .progress-ring__track {
+    stroke: var(--track);
+  }
+
+  .progress-ring__arc {
+    stroke: var(--blue);
+    stroke-linecap: round;
+  }
+}

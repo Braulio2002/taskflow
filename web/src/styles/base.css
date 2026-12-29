@@ -9,6 +9,8 @@ h1,
 h2,
 p,
 ul,
+dl,
+dd,
 figure {
   margin: 0;
   padding: 0;
@@ -41,7 +43,8 @@ h2 {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }

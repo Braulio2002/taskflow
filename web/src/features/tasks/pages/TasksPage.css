@@ -1,20 +1,80 @@
 @layer pages {
-  .page-header {
-    display: flex;
-    align-items: center;
-    min-height: 45px;
+  /* La barra de escribir se centra en la lista: sola, o con el detalle al lado para no taparlo. */
+  .tasks {
+    --bar-center: calc(50% + 106px);
+    --bar-width: min(628px, 100% - 244px);
+    --bar-cover: 38px; /* lo que la barra entra en la ventana */
+    --list-end: calc(var(--bar-cover) + 34px);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
 
-  .page-header__title {
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.032em;
-    word-spacing: 0.06em;
+  .tasks:has(.pane--side) {
+    --bar-center: calc(50% - 52px);
+    --bar-width: min(628px, 100% - 560px);
+
+    grid-template-columns: minmax(0, 1fr) 316px;
   }
 
+  .tasks:has(.create-bar__box--open) {
+    --bar-cover: 42px;
+    --list-end: 100px;
+  }
+
+  .tasks:has(.create-bar__box--failed) {
+    --bar-cover: 62px;
+    --list-end: 140px;
+  }
+
+  .tasks .pane--side {
+    grid-column: 2;
+  }
+
+  /* La lista se pierde antes de llegar a la barra. */
+  .tasks:has(.create-bar) > main {
+    --pane-bottom: var(--list-end);
+
+    mask-image: linear-gradient(
+      var(--ink) calc(100% - var(--bar-cover) - 24px),
+      transparent calc(100% - var(--bar-cover))
+    );
+  }
+
+  .tasks:has(.create-bar) > main > .pane__scroll {
+    scroll-padding-bottom: max(var(--list-end), var(--bar-cover) + 42px);
+  }
+
+  @media (width <= 1180px) {
+    .tasks {
+      --bar-center: calc(50% + 38px);
+      --bar-width: min(628px, 100% - 108px);
+    }
+
+    .tasks:has(.pane--side) {
+      --bar-center: calc(50% - 112px);
+      --bar-width: min(628px, 100% - 408px);
+
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+  }
+
+  /* Una hoja blanca bajo los cubos, con la barra al final. */
   @media (width <= 860px) {
-    .page-header__title {
-      font-size: 1.6875rem;
+    .tasks {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      overflow: clip;
+      border-radius: var(--radius-window) var(--radius-window) 0 0;
+      background: var(--surface);
+    }
+
+    .tasks:has(.create-bar) > main {
+      --pane-bottom: 0px;
+
+      mask-image: none;
     }
   }
 }

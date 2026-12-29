@@ -11,9 +11,4 @@ export const appTexts = {
     reloading: 'Cargando la página',
     stillFailing: 'La página sigue sin abrirse.',
   },
-  notFound: {
-    title: 'Esta página no existe',
-    text: 'El enlace está incompleto o la tarea ya se eliminó.',
-    goHome: 'Ir a mis tareas',
-  },
 } as const;

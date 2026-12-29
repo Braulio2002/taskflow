@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { announced } from '../../../tests/announced.ts';
 import { api, holdAnswer, marisol, problem, sessionOf } from '../../../tests/api.ts';
 import { SignInPage } from '../pages/SignInPage.tsx';
 import { sessionStore } from '../store/session.store.ts';
@@ -13,12 +14,7 @@ const phrase = 'una frase larga y propia';
 const email = () => screen.getByRole('textbox', { name: 'Correo' });
 const password = () => screen.getByLabelText('Contraseña');
 const submit = () => screen.getByRole('button', { name: 'Ingresar' });
-/** Lo que el lector de pantalla dice por su cuenta. */
-const notice = () =>
-  screen
-    .queryAllByRole('alert')
-    .map((region) => region.textContent)
-    .join('');
+const notice = () => announced('alert');
 
 async function signIn(user: UserEvent) {
   await user.type(email(), marisol.email);
@@ -40,7 +36,7 @@ describe('FR-02 signing in', () => {
     await signIn(user);
 
     await waitFor(async () => {
-      await expect(sessionStore.current()).resolves.toEqual({ status: 'signed-in', user: marisol });
+      await expect(sessionStore.current()).resolves.toMatchObject({ status: 'signed-in', user: marisol });
     });
     expect(received).toEqual({ email: marisol.email, password: phrase });
     // Sigue ocupado hasta que aparece la página siguiente.
@@ -130,7 +126,7 @@ describe('FR-02 sending the form', () => {
 
     await signIn(user);
     const button = await screen.findByRole('button', { name: 'Ingresando' });
-    expect(screen.getByRole('status')).toHaveTextContent('Ingresando');
+    expect(announced('status')).toBe('Ingresando');
     await user.click(button);
     await user.type(email(), '{Enter}');
     release();
@@ -210,7 +206,7 @@ describe('FR-03 after too many attempts', () => {
     expect(screen.queryByText(/^Hubo demasiados intentos/)).not.toBeInTheDocument();
     expect(notice()).toBe('');
     expect(submit()).toHaveAttribute('aria-disabled', 'false');
-    expect(screen.getByRole('status')).toHaveTextContent('Ya puedes volver a probar.');
+    expect(announced('status')).toBe('Ya puedes volver a probar.');
   });
 });
 

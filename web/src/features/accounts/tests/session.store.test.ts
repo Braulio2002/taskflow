@@ -5,6 +5,7 @@ import { SessionStore } from '../store/session.store.ts';
 
 const MARKER = 'taskflow.session';
 const RENEWAL = '/api/v1/sessions/current/tokens';
+const signedIn = { status: 'signed-in', user: marisol, accessToken: 'access-token' };
 
 describe('FR-04 recovers the session when TaskFlow opens', () => {
   test('does not ask the API when nobody signed in on this browser', async () => {
@@ -19,10 +20,7 @@ describe('FR-04 recovers the session when TaskFlow opens', () => {
 
     const sessions = await Promise.all([store.current(), store.current()]);
 
-    expect(sessions).toEqual([
-      { status: 'signed-in', user: marisol },
-      { status: 'signed-in', user: marisol },
-    ]);
+    expect(sessions).toEqual([signedIn, signedIn]);
     expect(renew).toHaveBeenCalledTimes(1);
   });
 
@@ -53,7 +51,7 @@ describe('FR-04 if the session could not be recovered', () => {
 
     await expect(store.current()).rejects.toThrow(code);
     expect(localStorage.getItem(MARKER)).toBe(marisol.id);
-    await expect(store.current()).resolves.toEqual({ status: 'signed-in', user: marisol });
+    await expect(store.current()).resolves.toEqual(signedIn);
   });
 
   test('without connection it fails, and the next time tries again', async () => {
@@ -66,7 +64,14 @@ describe('FR-04 if the session could not be recovered', () => {
 
     await expect(store.current()).rejects.toThrow('no-connection');
     expect(localStorage.getItem(MARKER)).toBe(marisol.id);
-    await expect(store.current()).resolves.toEqual({ status: 'signed-in', user: marisol });
+    await expect(store.current()).resolves.toEqual(signedIn);
+  });
+
+  test('an empty token opens nothing', async () => {
+    localStorage.setItem(MARKER, marisol.id);
+    api.use(http.post(RENEWAL, () => HttpResponse.json({ ...sessionOf(marisol), accessToken: '' })));
+
+    await expect(new SessionStore().current()).rejects.toThrow('unexpected-response');
   });
 });
 
@@ -76,7 +81,7 @@ describe('FR-04 an answer that is late', () => {
     const store = new SessionStore();
     api.use(
       http.post(RENEWAL, () => {
-        store.open(marisol);
+        store.open(sessionOf(marisol));
         return problem(401, 'SESSION_ENDED');
       }),
     );
@@ -84,7 +89,7 @@ describe('FR-04 an answer that is late', () => {
     await store.current();
 
     expect(localStorage.getItem(MARKER)).toBe(marisol.id);
-    await expect(store.current()).resolves.toEqual({ status: 'signed-in', user: marisol });
+    await expect(store.current()).resolves.toMatchObject(signedIn);
   });
 });
 
@@ -98,7 +103,7 @@ describe('FR-04 the tabs agree', () => {
 
   test('closing the session in another tab closes it here', async () => {
     const { store, listener, stop } = followedStore();
-    store.open(marisol);
+    store.open(sessionOf(marisol));
     localStorage.removeItem(MARKER);
     window.dispatchEvent(new StorageEvent('storage', { key: MARKER }));
     stop();
@@ -109,7 +114,7 @@ describe('FR-04 the tabs agree', () => {
 
   test('clearing the data of the site closes it too', async () => {
     const { store, stop } = followedStore();
-    store.open(marisol);
+    store.open(sessionOf(marisol));
     localStorage.clear();
     window.dispatchEvent(new StorageEvent('storage', { key: null }));
     stop();

@@ -8,7 +8,7 @@ import { accountsTexts } from '../constants/accounts.texts.ts';
 import { signInSchema } from '../schemas/access-forms.schema.ts';
 import { signIn } from '../services/accounts.service.ts';
 import { sessionStore } from '../store/session.store.ts';
-import { releaseFocus } from '../utils/release-focus.ts';
+import { releaseFocus } from '../../../shared/focus/page-focus.ts';
 
 const { notices } = accountsTexts;
 
@@ -18,8 +18,8 @@ export function useSignInForm() {
   const lock = useCountdown();
   const mutation = useMutation({
     mutationFn: signIn,
-    onSuccess: (user) => {
-      sessionStore.open(user);
+    onSuccess: (session) => {
+      sessionStore.open(session);
     },
     onError: (error) => {
       form.resetField('password');

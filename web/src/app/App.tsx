@@ -15,7 +15,7 @@ export function App({ router }: Props) {
   useEffect(() => {
     const stopFollowing = sessionStore.followOtherTabs();
     const unsubscribe = sessionStore.subscribe(() => {
-      // Lo guardado es de la persona anterior: nadie más debe verlo.
+      // Aquí queda lo que se envió para ingresar, con la contraseña. Lo de cada persona está en su propia caché.
       queryClient.clear();
       // Las rutas vuelven a decidir si dejan pasar.
       void router.revalidate();

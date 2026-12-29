@@ -2,7 +2,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { announced } from '../../tests/announced.ts';
 import { api, holdAnswer, marisol, problem, sessionOf } from '../../tests/api.ts';
+import { serveTasks, storedTask, TASK_STATUS, taskId } from '../../tests/tasks-api.ts';
 import { openApp } from './support/render-app.tsx';
 
 const MARKER = 'taskflow.session';
@@ -12,7 +14,20 @@ const joaquin = { ...marisol, id: '019a5b1e-0000-7e8f-9a0b-1c2d3e4f5a6b', name: 
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 const tasksPage = () => screen.findByRole('heading', { name: 'Escribe tu primera tarea' });
+beforeEach(() => {
+  serveTasks([]);
+});
+
 const accountOf = (name: string) => screen.findByRole('button', { name: new RegExp(`Cuenta de ${name}`) });
+
+/** En otra pestaña del mismo navegador ingresa esa persona. */
+function signInFromAnotherTab(person: typeof marisol): void {
+  api.use(http.post(RENEWAL, () => HttpResponse.json(sessionOf(person))));
+  localStorage.setItem(MARKER, person.id);
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: MARKER }));
+  });
+}
 
 test('FR-04 asks for the account first, and then goes to the page that was wanted', async () => {
   api.use(http.post('/api/v1/sessions', () => HttpResponse.json(sessionOf(marisol), { status: 201 })));
@@ -26,6 +41,19 @@ test('FR-04 asks for the account first, and then goes to the page that was wante
   await tasksPage();
   expect(address()).toBe('/tasks?search=factura');
   expect(document.title).toBe('Tareas | TaskFlow');
+});
+
+test('FR-02 what was sent to sign in is not kept in memory, because it has the password', async () => {
+  const clear = vi.spyOn(QueryClient.prototype, 'clear');
+  api.use(http.post('/api/v1/sessions', () => HttpResponse.json(sessionOf(marisol), { status: 201 })));
+  const { user } = openApp('/sign-in');
+  await heading('Ingresa a tu cuenta');
+
+  await user.type(screen.getByRole('textbox', { name: 'Correo' }), marisol.email);
+  await user.type(screen.getByLabelText('Contraseña'), 'una frase larga y propia{Enter}');
+  await tasksPage();
+
+  expect((clear.mock.contexts as QueryClient[]).map((client) => client.getMutationCache().getAll())).toEqual([[]]);
 });
 
 test('FR-04 going back does not return to a page that sends here again', async () => {
@@ -78,7 +106,9 @@ test('FR-18 while the session is checked, it says that TaskFlow is opening', asy
 
   openApp('/tasks');
 
-  expect(await screen.findByRole('status')).toHaveTextContent('Abriendo TaskFlow');
+  await waitFor(() => {
+    expect(announced('status')).toBe('Abriendo TaskFlow');
+  });
   release();
   await tasksPage();
 });
@@ -93,7 +123,7 @@ test('FR-18 a failure of the server shows a code to report it', async () => {
   const title = await heading('No se pudo abrir esta página');
   expect(title).toHaveFocus();
   expect(title).toHaveAccessibleDescription(/^Algo falló de nuestro lado/);
-  expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+  expect(announced('alert')).toBe('');
   expect(screen.getByText('Código del error: 7F3A-91C2')).toBeVisible();
 });
 
@@ -111,7 +141,7 @@ test('FR-04 without connection the session stays open, and it can be tried again
   await user.click(screen.getByRole('button', { name: 'Volver a cargar' }));
   // Falló por lo mismo y en la pantalla no cambió nada: el lector lo dice aparte.
   await waitFor(() => {
-    expect(screen.getByRole('status')).toHaveTextContent('La página sigue sin abrirse.');
+    expect(announced('status')).toBe('La página sigue sin abrirse.');
   });
   await user.click(screen.getByRole('button', { name: 'Volver a cargar' }));
 
@@ -136,8 +166,7 @@ describe('with the session open', () => {
     expect(screen.getByRole('link', { name: 'Tareas' })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('FR-04 signing out forgets the person and everything of theirs', async () => {
-    const clear = vi.spyOn(QueryClient.prototype, 'clear');
+  test('FR-04 signing out forgets the person', async () => {
     api.use(http.delete(CURRENT, () => new HttpResponse(null, { status: 204 })));
     const { user, address } = openApp('/tasks');
 
@@ -147,7 +176,6 @@ describe('with the session open', () => {
     expect(await heading('Ingresa a tu cuenta')).toHaveFocus();
     expect(address()).toBe('/sign-in');
     expect(localStorage.getItem(MARKER)).toBeNull();
-    expect(clear).toHaveBeenCalled();
   });
 });
 
@@ -193,22 +221,90 @@ describe('with another person in another tab', () => {
   test('FR-04 if another person signs in from another tab, this one changes too', async () => {
     openApp('/tasks');
     await accountOf('Marisol Quispe');
-    api.use(http.post(RENEWAL, () => HttpResponse.json(sessionOf(joaquin))));
 
-    localStorage.setItem(MARKER, joaquin.id);
-    act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: MARKER }));
-    });
+    signInFromAnotherTab(joaquin);
 
     await accountOf('Joaquín Ríos');
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /Cuenta de Marisol Quispe/ })).not.toBeInTheDocument();
     });
   });
+
+  test('FR-04 and nothing of the person before is left: neither a draft nor the task that was seen', async () => {
+    serveTasks([storedTask(1, 'pending', { title: 'De Marisol' })]);
+    const { user } = openApp('/tasks');
+    await screen.findByRole('heading', { level: 2, name: 'De Marisol' });
+    await user.type(screen.getByRole('textbox', { name: 'Nueva tarea' }), 'Un borrador privado');
+    serveTasks([storedTask(2, 'pending', { title: 'De Joaquín' })]);
+
+    signInFromAnotherTab(joaquin);
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'De Joaquín' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Nueva tarea' })).toHaveValue('');
+  });
+
+  test('FR-04 nor the notice that theirs was not closed, whose button would close the new one', async () => {
+    api.use(http.delete(CURRENT, () => HttpResponse.error()));
+    const { user } = openApp('/tasks');
+    await user.click(await accountOf('Marisol Quispe'));
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await screen.findByText('No se cerró tu sesión.');
+
+    signInFromAnotherTab(joaquin);
+
+    await accountOf('Joaquín Ríos');
+    expect(screen.queryByText('No se cerró tu sesión.')).not.toBeInTheDocument();
+  });
+});
+
+describe('with another person in another tab, and a change on its way', () => {
+  openTheSession();
+
+  test('FR-04 nor a change of theirs that was on its way, in the address of that same task', async () => {
+    const stored = vi.spyOn(QueryClient.prototype, 'setQueryData');
+    serveTasks([storedTask(1, 'pending', { title: 'De Marisol' })]);
+    const { untilReleased, release } = holdAnswer();
+    const sent = vi.fn();
+    api.use(
+      http.put(TASK_STATUS, async () => {
+        sent();
+        await untilReleased;
+        return HttpResponse.json(storedTask(1, 'in_progress', { title: 'De Marisol', version: 2 }));
+      }),
+    );
+    const { user } = openApp(`/tasks/${taskId(1)}`);
+    await user.click(await screen.findByRole('button', { name: 'Empezar tarea' }));
+    await waitFor(() => {
+      expect(sent).toHaveBeenCalled();
+    });
+    serveTasks([]);
+    signInFromAnotherTab(joaquin);
+    await accountOf('Joaquín Ríos');
+    await heading('Esta página no existe');
+
+    release();
+    await waitFor(() => {
+      expect(stored).toHaveBeenCalled();
+    });
+
+    expect(await heading('Esta página no existe')).toBeVisible();
+    expect(screen.queryByText('De Marisol')).not.toBeInTheDocument();
+  });
 });
 
 describe('with the session open in several tabs', () => {
   openTheSession();
+
+  test('FR-04 if the same person signs in again from another tab, this one goes on working', async () => {
+    serveTasks([storedTask(1, 'pending')]);
+    const { user } = openApp('/tasks');
+    await screen.findByRole('heading', { level: 2, name: 'Tarea 1' });
+
+    signInFromAnotherTab(marisol);
+    await user.click(screen.getByRole('button', { name: 'Empezar tarea' }));
+
+    expect(await screen.findByRole('button', { name: 'Completar tarea' })).toBeVisible();
+  });
 
   test('FR-04 if the session expired in another tab, this one keeps its page', async () => {
     const { address } = openApp('/tasks?search=factura');

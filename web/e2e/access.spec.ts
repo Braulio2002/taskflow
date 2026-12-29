@@ -58,7 +58,8 @@ test('FR-04 closing the session in a tab closes it in the others', async ({ page
 test('FR-04 no script can read what keeps the session open', async ({ page, context }) => {
   const answer = page.waitForResponse('**/api/v1/users');
   await register(page, newPerson());
-  const { accessToken } = (await (await answer).json()) as { accessToken: string };
+  const response = await answer;
+  const { accessToken } = (await response.json()) as { accessToken: string };
 
   const readable = await page.evaluate(() =>
     JSON.stringify([
@@ -75,7 +76,9 @@ test('FR-04 no script can read what keeps the session open', async ({ page, cont
   expect(readable).not.toContain(accessToken);
   expect(others).toEqual([]);
   expect(readable).not.toContain(cookie?.value);
-  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict', path: '/api/v1/sessions' });
+  expect(cookie).toMatchObject({ httpOnly: true, path: '/api/v1/sessions' });
+  // En la respuesta y no en el navegador: el WebKit de Windows dice `None` de todas las cookies.
+  expect(await response.headerValue('set-cookie')).toMatch(/;\s*SameSite=Strict(?:;|$)/i);
 });
 
 test('FR-04 the back button leaves TaskFlow instead of bouncing', async ({ page }) => {

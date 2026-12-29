@@ -37,12 +37,16 @@ export const test = base.extend<Fixtures>({
   ],
 });
 
-export async function register(page: Page, person: Person): Promise<void> {
+export async function sendRegistration(page: Page, person: Person): Promise<void> {
   await page.goto('/register');
   await page.getByLabel('Nombre').fill(person.name);
   await page.getByLabel('Correo').fill(person.email);
   await page.getByLabel('Contraseña', { exact: true }).fill(person.phrase);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
+}
+
+export async function register(page: Page, person: Person): Promise<void> {
+  await sendRegistration(page, person);
   await expect(page.getByRole('heading', { name: 'Escribe tu primera tarea' })).toBeVisible();
 }
 

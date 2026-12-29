@@ -1,14 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
-import { expect, newPerson, register, test } from './support/test.ts';
-
-/** WCAG 2.2 AA, hasta donde una herramienta puede comprobarlo. */
-async function expectAccessible(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-    .analyze();
-  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
-}
+import { expectAccessible, overflowOf } from './support/accessibility.ts';
+import { expect, newPerson, register, sendRegistration, test } from './support/test.ts';
 
 test('NFR-06 the access pages have no accessibility problems, with and without errors', async ({ page }) => {
   await page.goto('/sign-in');
@@ -69,15 +60,35 @@ test.describe('without JavaScript', () => {
 
 test('NFR-06 everything fits in 320 pixels, which is also a 400 % zoom', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
-  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
   await page.goto('/register');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByText('Escribe tu nombre.')).toBeVisible();
-  expect(await overflow()).toBe(0);
+  expect(await overflowOf(page)).toBe(0);
 
   await register(page, newPerson());
-  expect(await overflow()).toBe(0);
+  expect(await overflowOf(page)).toBe(0);
+});
+
+test('NFR-06 who moves on before the list arrives stays there', { tag: '@keyboard' }, async ({ page }) => {
+  let release = (): void => undefined;
+  const untilReleased = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/v1/tasks**', async (route) => {
+    await untilReleased;
+    await route.continue();
+  });
+  await sendRegistration(page, newPerson());
+  await expect(page).toHaveURL('/tasks');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+
+  // Firefox también se detiene en lo que se desplaza, y la silueta de la lista es más alta que el panel.
+  await page.keyboard.press('Shift+Tab');
+  release();
+
+  await expect(page.getByRole('heading', { name: 'Escribe tu primera tarea' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cuenta de Marisol Quispe' })).toBeFocused();
 });
 
 test('NFR-06 it can be used only with the keyboard', { tag: '@keyboard' }, async ({ page }) => {

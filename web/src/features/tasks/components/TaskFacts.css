@@ -1,0 +1,21 @@
+@layer components {
+  .task-facts {
+    margin: 18px 0 20px;
+  }
+
+  .task-facts__item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 8px;
+  }
+
+  .task-facts__name {
+    color: var(--ink-soft);
+  }
+
+  .task-facts__value {
+    font-weight: 600;
+    word-spacing: 0.08em;
+  }
+}

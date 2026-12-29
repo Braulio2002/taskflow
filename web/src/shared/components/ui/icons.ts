@@ -1,13 +1,25 @@
 /** Los íconos de la aplicación: Phosphor, y de cada uno solo el grosor que se usa. */
 export { default as ArrowClockwiseIcon } from '@phosphor-icons/core/bold/arrow-clockwise-bold.svg?react';
+export { default as ArrowCounterClockwiseIcon } from '@phosphor-icons/core/bold/arrow-counter-clockwise-bold.svg?react';
+export { default as ArrowLeftIcon } from '@phosphor-icons/core/bold/arrow-left-bold.svg?react';
+export { default as ArrowUpIcon } from '@phosphor-icons/core/bold/arrow-up-bold.svg?react';
+export { default as ArrowUUpLeftIcon } from '@phosphor-icons/core/bold/arrow-u-up-left-bold.svg?react';
+export { default as CheckCircleIcon } from '@phosphor-icons/core/fill/check-circle-fill.svg?react';
 export { default as CheckFatIcon } from '@phosphor-icons/core/fill/check-fat-fill.svg?react';
+export { default as CheckIcon } from '@phosphor-icons/core/bold/check-bold.svg?react';
 export { default as ClockIcon } from '@phosphor-icons/core/fill/clock-fill.svg?react';
 export { default as CompassIcon } from '@phosphor-icons/core/bold/compass-bold.svg?react';
 export { default as EyeIcon } from '@phosphor-icons/core/bold/eye-bold.svg?react';
 export { default as EyeSlashIcon } from '@phosphor-icons/core/bold/eye-slash-bold.svg?react';
 export { default as ListChecksIcon } from '@phosphor-icons/core/bold/list-checks-bold.svg?react';
+export { default as MagnifyingGlassIcon } from '@phosphor-icons/core/bold/magnifying-glass-bold.svg?react';
+export { default as PencilIcon } from '@phosphor-icons/core/bold/pencil-simple-bold.svg?react';
+export { default as PlayIcon } from '@phosphor-icons/core/bold/play-bold.svg?react';
+export { default as PlusIcon } from '@phosphor-icons/core/bold/plus-bold.svg?react';
 export { default as SignOutIcon } from '@phosphor-icons/core/bold/sign-out-bold.svg?react';
 export { default as SpinnerIcon } from '@phosphor-icons/core/bold/circle-notch-bold.svg?react';
+export { default as TrashIcon } from '@phosphor-icons/core/bold/trash-bold.svg?react';
 export { default as WarningCircleIcon } from '@phosphor-icons/core/fill/warning-circle-fill.svg?react';
 export { default as WarningIcon } from '@phosphor-icons/core/bold/warning-bold.svg?react';
 export { default as WifiSlashIcon } from '@phosphor-icons/core/bold/wifi-slash-bold.svg?react';
+export { default as XIcon } from '@phosphor-icons/core/bold/x-bold.svg?react';

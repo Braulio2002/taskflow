@@ -1,0 +1,55 @@
+@layer components {
+  .delete-dialog {
+    width: min(460px, 100% - 32px);
+    max-width: none;
+    margin: auto;
+    padding: 28px;
+    border: 0;
+    border-radius: var(--radius-window);
+    color: inherit;
+    background: var(--surface);
+    box-shadow: 0 40px 90px -20px oklch(var(--shadow) / 60%);
+  }
+
+  .delete-dialog::backdrop {
+    background: oklch(var(--shadow) / 55%);
+  }
+
+  .delete-dialog__title {
+    font-size: 1.5625rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    word-spacing: 0.05em;
+  }
+
+  .delete-dialog__text {
+    margin: 10px 0 24px;
+    line-height: 1.5;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--ink-soft);
+  }
+
+  .delete-dialog__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (forced-colors: active) {
+    .delete-dialog {
+      border: 1px solid;
+    }
+  }
+
+  @media (width <= 860px) {
+    .delete-dialog {
+      margin-bottom: 16px;
+      padding: 24px;
+    }
+
+    .delete-dialog__actions {
+      grid-template-columns: 1fr;
+    }
+  }
+}

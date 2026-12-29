@@ -1,0 +1,21 @@
+@layer components {
+  /* Al pie del detalle. En pantallas bajas no entra. */
+  .completed-summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: auto;
+    padding-top: 20px;
+  }
+
+  .completed-summary__text {
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+
+  @media (width <= 860px) or (height <= 820px) {
+    .completed-summary {
+      display: none;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+@layer components {
+  .icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-control);
+    font-size: 1.1875rem;
+  }
+
+  .icon-button:hover {
+    background: var(--sky);
+  }
+}

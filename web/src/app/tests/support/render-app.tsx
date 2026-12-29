@@ -1,9 +1,13 @@
 import { act, render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
-import { sessionStore } from '../../../features/accounts/index.ts';
+import { accountsRoutes, sessionStore } from '../../../features/accounts/index.ts';
+import { tasksRoutes } from '../../../features/tasks/index.ts';
+import { loadPages } from '../../../tests/load-pages.ts';
 import { App } from '../../App.tsx';
 import { routes } from '../../router.tsx';
+
+await loadPages([...accountsRoutes, ...tasksRoutes]);
 
 /** Abre TaskFlow en una dirección, como si se acabara de cargar. Antes se puede haber estado en otras. */
 export function openApp(path: string, previous: readonly string[] = []) {

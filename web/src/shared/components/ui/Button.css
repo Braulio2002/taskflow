@@ -9,8 +9,6 @@
     border-radius: var(--radius-control);
     font-weight: 650;
     white-space: nowrap;
-    color: var(--surface);
-    background: var(--blue);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -25,12 +23,52 @@
     font-size: 1.0625rem;
   }
 
-  .button:hover {
+  .button:active {
+    transform: translateY(1px);
+  }
+
+  .button--primary {
+    color: var(--surface);
+    background: var(--blue);
+  }
+
+  .button--primary:hover {
     background: var(--blue-deep);
   }
 
-  .button:active {
-    transform: translateY(1px);
+  .button--light {
+    color: var(--blue-deep);
+    background: var(--sky);
+  }
+
+  .button--light:hover {
+    background: var(--sky-strong);
+  }
+
+  .button--danger {
+    color: var(--surface);
+    background: var(--red);
+  }
+
+  .button--danger:hover {
+    background: var(--red-deep);
+  }
+
+  /* Su texto queda alineado con lo que tiene arriba, y el fondo sobresale al pasar por encima. */
+  .button--text {
+    justify-content: flex-start;
+    min-height: 40px;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    font-weight: 550;
+  }
+
+  .button--text svg {
+    color: var(--ink-soft);
+  }
+
+  .button--text:hover {
+    background: var(--sky);
   }
 
   .button[aria-disabled='true'] {
@@ -38,6 +76,11 @@
     color: var(--ink-disabled);
     background: var(--sky-strong);
     transform: none;
+  }
+
+  .button--text[aria-disabled='true'] {
+    color: var(--ink-soft);
+    background: none;
   }
 
   /* Con los colores del sistema el fondo desaparece, y el botón necesita un borde. */

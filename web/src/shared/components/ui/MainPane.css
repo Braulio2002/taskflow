@@ -11,6 +11,14 @@
     min-height: 0;
   }
 
+  .pane--side {
+    --pane-gutter: 26px;
+    --pane-top: 32px;
+    --pane-bottom: 26px;
+
+    border-left: 1px solid var(--line);
+  }
+
   .pane__scroll {
     position: relative;
     display: flex;
@@ -46,8 +54,20 @@
       flex: 1;
     }
 
+    /* Abajo queda lo mismo que ocupa el encabezado, y el mensaje va al medio. */
+    .pane:not(.pane--side):has(.message) {
+      --pane-bottom: 72px;
+    }
+
     .pane__scroll {
       overflow: visible;
+    }
+  }
+
+  /* Con el texto muy ampliado, ese espacio lo necesita el mensaje. */
+  @media (width <= 860px) and (height <= 480px) {
+    .pane:not(.pane--side):has(.message) {
+      --pane-bottom: 24px;
     }
   }
 }

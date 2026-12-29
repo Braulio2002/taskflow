@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';
+import { announced } from '../../../tests/announced.ts';
 import { api, marisol, problem, sessionOf } from '../../../tests/api.ts';
 import { RegisterPage } from '../pages/RegisterPage.tsx';
 import { sessionStore } from '../store/session.store.ts';
@@ -13,11 +14,7 @@ const phrase = 'una frase larga y propia';
 const name = () => screen.getByRole('textbox', { name: 'Nombre' });
 const email = () => screen.getByRole('textbox', { name: 'Correo' });
 const password = () => screen.getByLabelText('Contraseña');
-const notice = () =>
-  screen
-    .getAllByRole('alert')
-    .map((region) => region.textContent)
-    .join('');
+const notice = () => announced('alert');
 
 async function register(user: UserEvent, chosen = phrase) {
   await user.type(name(), ` ${marisol.name} `);
@@ -39,7 +36,7 @@ test('FR-01 creates the account and opens its session', async () => {
   await register(user);
 
   await waitFor(async () => {
-    await expect(sessionStore.current()).resolves.toEqual({ status: 'signed-in', user: marisol });
+    await expect(sessionStore.current()).resolves.toMatchObject({ status: 'signed-in', user: marisol });
   });
   expect(received).toEqual({ name: marisol.name, email: marisol.email, password: phrase });
 });

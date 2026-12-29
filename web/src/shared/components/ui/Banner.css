@@ -9,6 +9,11 @@
     background: var(--sky);
   }
 
+  .banner p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .banner svg {
     margin-top: 2px;
     font-size: 1.1875rem;

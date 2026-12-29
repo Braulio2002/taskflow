@@ -1,0 +1,16 @@
+@layer components {
+  .task-actions {
+    display: grid;
+  }
+
+  .task-actions__others {
+    display: grid;
+    margin-top: 10px;
+  }
+
+  @media (width <= 860px) {
+    .task-actions__others > .button {
+      min-height: 46px;
+    }
+  }
+}

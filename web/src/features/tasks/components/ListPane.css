@@ -1,0 +1,6 @@
+@layer components {
+  .list-pane__back {
+    display: grid;
+    margin-top: 14px;
+  }
+}

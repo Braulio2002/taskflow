@@ -1,0 +1,107 @@
+@layer components {
+  .bone {
+    display: block;
+    max-width: 100%;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--sky-strong);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bone {
+      animation: pulse 1400ms ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes pulse {
+    to {
+      opacity: 0.55;
+    }
+  }
+
+  .bone--heading {
+    width: 92px;
+    height: 18px;
+  }
+
+  .bone--check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+  }
+
+  .bone--time {
+    width: 56px;
+  }
+
+  .bone--title {
+    width: 88%;
+    height: 26px;
+  }
+
+  .bone--title-end {
+    width: 60%;
+    margin: -6px 0 10px;
+  }
+
+  .bone--second {
+    width: 94%;
+  }
+
+  .bone--third {
+    width: 70%;
+  }
+
+  .bone--button {
+    height: 48px;
+    margin-top: 20px;
+    border-radius: var(--radius-control);
+  }
+
+  .list-skeleton {
+    margin-top: 24px;
+  }
+
+  .list-skeleton__header {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    margin-bottom: 8px;
+  }
+
+  .list-skeleton__row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .detail-skeleton {
+    display: grid;
+    gap: 14px;
+  }
+
+  /*
+   * La silueta no se recorre. Firefox deja llegar con el teclado a lo que se desplaza, y al llegar la lista, que puede ser
+   * más corta, el panel dejaba de desplazarse y se perdía el foco.
+   */
+  @media (width > 860px) {
+    .pane__scroll:has(.list-skeleton, .detail-skeleton) {
+      overflow-y: hidden;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .bone {
+      border: 1px solid GrayText;
+    }
+  }
+
+  @media (width <= 860px) {
+    .list-skeleton__row {
+      gap: 12px;
+      min-height: 52px;
+    }
+  }
+}

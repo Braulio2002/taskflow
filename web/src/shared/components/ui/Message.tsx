@@ -29,7 +29,7 @@ export function Message({ figure, title, text, isPage = false, takesFocus = fals
       )}
       <div>
         {isPage ? (
-          <PageTitle className="message__title" takesFocus={takesFocus} describedBy={textId}>
+          <PageTitle className="message__title" focus={takesFocus ? 'always' : 'on-arrival'} describedBy={textId}>
             {title}
           </PageTitle>
         ) : (

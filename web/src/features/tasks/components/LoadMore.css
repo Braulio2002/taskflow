@@ -1,0 +1,11 @@
+@layer components {
+  .load-more {
+    display: grid;
+    justify-items: start;
+    margin-top: 14px;
+  }
+
+  .load-more .banner {
+    margin-bottom: 14px;
+  }
+}

@@ -7,9 +7,20 @@
   },
   {
     "name": "Lo que descarga, como máximo, quien abre sus tareas",
-    "path": ["dist/assets/*.js", "!dist/assets/RegisterPage-*.js", "!dist/assets/SignInPage-*.js"],
+    "path": [
+      "dist/assets/*.js",
+      "!dist/assets/RegisterPage-*.js",
+      "!dist/assets/SignInPage-*.js",
+      "!dist/assets/access-forms*.js"
+    ],
     "gzip": true,
     "limit": "150 kB"
+  },
+  {
+    "name": "Las pantallas de tareas",
+    "path": "dist/assets/TasksPage-*.js",
+    "gzip": true,
+    "limit": "18 kB"
   },
   {
     "name": "Estilos",

@@ -18,14 +18,15 @@ En una web, casi todo lo que parece estado es una copia de algo que está en el 
 
 - **Un solo cliente HTTP**, en `web/src/shared/services/http-client.ts`. Espera 10 segundos, valida cada respuesta con su esquema y falla siempre con el mismo tipo de error. Ninguna pantalla llama a `fetch`: lo impide el linter.
 - **TanStack Query** guarda lo que viene del servidor. Repite una vez, y solo si fue la red o un error del servidor.
-- **La sesión** vive en `web/src/features/accounts/store/session.store.ts`. Varias preguntas a la vez comparten una sola renovación, y solo un `401` de la API la da por terminada: quedarse sin internet no cierra la sesión.
+- **Ningún cambio se muestra antes de tiempo.** Las fechas, el promedio y las cifras los decide la API: la pantalla dice «Guardando» y cambia una sola vez, con lo que quedó guardado.
+- **La sesión** vive en `web/src/features/accounts/store/session.store.ts`, con su token solo en memoria. Si vence a mitad de uso, todas las peticiones esperan una sola renovación y se repiten una vez. Solo un `401` al renovar la da por terminada: quedarse sin internet no cierra la sesión.
 - **Las páginas privadas se protegen antes de mostrarse**, en el router. Quien autoriza cada operación es la API; esto solo decide qué pantalla mostrar.
-- **Al cambiar la persona** se vacía la caché, también si cambió en otra pestaña. En `localStorage` queda solo su identificador, o que su sesión venció, para avisar a las demás pestañas; ningún token.
+- **Cada persona tiene su propia caché.** Al cambiar, también desde otra pestaña, se empieza con una vacía, y lo que la API conteste tarde a la anterior queda donde nadie lo ve. En `localStorage` queda solo su identificador, o que su sesión venció, para avisar a las demás pestañas; ningún token.
 
 ## Consecuencias
 
 - Lo que una persona vio no aparece en la sesión de otra.
 - El linter y `web/.dependency-cruiser.cjs` cuidan los límites: una funcionalidad no entra en otra, y lo compartido no conoce a ninguna.
-- La web pesa 136 kB comprimidos al abrir el ingreso, contra un límite de 150 (NFR-05). Para lograrlo se usa la versión reducida de Zod.
+- La web pesa 142 kB comprimidos, tanto al abrir el ingreso como al abrir las tareas, contra un límite de 150 (NFR-05). Para lograrlo se usa la versión reducida de Zod, y el formulario de una tarea, que tiene dos campos, no carga la librería de formularios del ingreso: con ella serían 155.
 
-**Evidencia:** `web/src/app/tests/session.test.tsx`, `web/src/features/accounts/tests/session.store.test.ts` y `web/.size-limit.json`.
+**Evidencia:** `web/src/app/tests/session.test.tsx`, `web/src/features/accounts/tests/session.store.test.ts`, `web/src/features/accounts/tests/private-api.test.ts` y `web/.size-limit.json`.

@@ -1,0 +1,18 @@
+@layer components {
+  .task-editor {
+    margin-top: 22px;
+  }
+
+  .task-editor .banner {
+    margin-bottom: 18px;
+  }
+
+  .task-editor__fields {
+    display: grid;
+    gap: 18px;
+  }
+
+  .task-editor__fields .button + .button {
+    margin-top: -8px;
+  }
+}

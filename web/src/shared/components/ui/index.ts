@@ -2,11 +2,14 @@
 export { Banner, FailureBanner } from './Banner.tsx';
 export { Brand } from './Brand.tsx';
 export { Button, ButtonLink } from './Button.tsx';
+export { IconButton } from './IconButton.tsx';
 export * from './icons.ts';
-export { MainPane } from './MainPane.tsx';
+export { MainPane, SidePane } from './MainPane.tsx';
 export { Message } from './Message.tsx';
+export { NotFoundPane } from './NotFoundPane.tsx';
 export { Notice } from './Notice.tsx';
 export { PageTitle } from './PageTitle.tsx';
 export { PasswordField } from './PasswordField.tsx';
-export { TextField } from './TextField.tsx';
+export { TextAreaField, TextField } from './TextField.tsx';
+export { unknownAddress } from './UnknownAddress.ts';
 export { WindowFrame } from './WindowFrame.tsx';

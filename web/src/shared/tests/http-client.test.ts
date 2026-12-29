@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, test, vi } from 'vitest';
 import * as z from 'zod/mini';
-import { api, correlationId, problem } from '../../tests/api.ts';
+import { api, correlationId, holdAnswer, problem } from '../../tests/api.ts';
 import { ApiError } from '../services/api-error.ts';
 import { requestApi } from '../services/http-client.ts';
 
@@ -29,6 +29,53 @@ test('sends the data as JSON, with an id to follow the request', async () => {
   expect(await received?.json()).toEqual({ name: 'Ana' });
   expect(received?.headers.get('content-type')).toBe('application/json');
   expect(received?.headers.get('x-correlation-id')).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test('a private request carries who asks, and a repeated one the key of the first', async () => {
+  let received: Request | undefined;
+  api.use(
+    http.put('/api/v1/greeting', ({ request }) => {
+      received = request;
+      return HttpResponse.json({ greeting: 'Hola' });
+    }),
+  );
+
+  await requestApi({ method: 'PUT', path: '/greeting', schema, accessToken: 'access-token', idempotencyKey: 'key-1' });
+
+  expect(received?.headers.get('authorization')).toBe('Bearer access-token');
+  expect(received?.headers.get('idempotency-key')).toBe('key-1');
+});
+
+test('a public request does not carry them', async () => {
+  let received: Request | undefined;
+  api.use(
+    http.get('/api/v1/greeting', ({ request }) => {
+      received = request;
+      return HttpResponse.json({ greeting: 'Hola' });
+    }),
+  );
+
+  await greet();
+
+  expect(received?.headers.has('authorization')).toBe(false);
+  expect(received?.headers.has('idempotency-key')).toBe(false);
+});
+
+test('an answer that is no longer needed can be abandoned', async () => {
+  const { untilReleased, release } = holdAnswer();
+  const abandonment = new AbortController();
+  api.use(
+    http.get('/api/v1/greeting', async () => {
+      abandonment.abort();
+      await untilReleased;
+      return HttpResponse.json({ greeting: 'Hola' });
+    }),
+  );
+
+  const request = requestApi({ method: 'GET', path: '/greeting', schema, signal: abandonment.signal });
+
+  await expect(request).rejects.toThrow('no-connection');
+  release();
 });
 
 test('accepts an answer without content', async () => {

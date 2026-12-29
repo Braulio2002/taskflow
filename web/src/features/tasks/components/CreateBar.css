@@ -1,0 +1,212 @@
+@layer components {
+  .create-bar {
+    display: contents;
+  }
+
+  /* Flota sobre el borde de abajo de la ventana. Dónde y cuánto ocupa lo decide la página, según sus columnas. */
+  .create-bar__box {
+    --drop: 0 22px 50px -10px oklch(var(--shadow) / 50%);
+
+    position: absolute;
+    bottom: -36px;
+    left: var(--bar-center);
+    z-index: var(--layer-create-bar);
+    display: flow-root;
+    width: var(--bar-width);
+    border-radius: 33px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--drop);
+    transform: translateX(-50%);
+  }
+
+  /* Al abrirse crece hacia abajo, no sobre la lista. */
+  .create-bar__box--open {
+    bottom: -60px;
+  }
+
+  .create-bar__box--failed {
+    bottom: -78px;
+    box-shadow:
+      0 0 0 2px var(--red),
+      var(--drop);
+  }
+
+  .create-bar__box:focus-within {
+    box-shadow:
+      0 0 0 3px var(--blue),
+      var(--drop);
+  }
+
+  .create-bar__box--failed:focus-within {
+    box-shadow:
+      0 0 0 4px var(--red),
+      var(--drop);
+  }
+
+  .create-bar__line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 66px;
+    padding: 0 10px 0 24px;
+  }
+
+  .create-bar__line > svg {
+    font-size: 1.3125rem;
+    color: var(--blue);
+  }
+
+  .create-bar__title,
+  .create-bar__description {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    resize: none;
+  }
+
+  .create-bar__title {
+    flex: 1;
+    align-self: stretch; /* se puede tocar en todo el alto de la barra */
+    font-size: 1.125rem;
+    text-overflow: ellipsis;
+    scroll-margin-bottom: 60px; /* al llegar con el teclado, deja lugar para la descripción que se abre debajo */
+  }
+
+  .create-bar__box--open .create-bar__title {
+    font-weight: 600;
+  }
+
+  .create-bar__description {
+    display: block;
+    width: calc(100% - 57px - 24px);
+    max-height: 78px;
+    margin: -12px 0 16px 57px;
+    padding: 4px 0; /* con un solo renglón, alcanza el alto mínimo para tocarla */
+    font-size: 1rem;
+    line-height: 1.45;
+    field-sizing: content;
+  }
+
+  .create-bar__title::placeholder,
+  .create-bar__description::placeholder {
+    font-weight: 400;
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+
+  .create-bar__submit {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    color: var(--surface);
+    background: var(--ink);
+  }
+
+  .create-bar__submit:hover {
+    background: var(--blue-deep);
+  }
+
+  .create-bar__submit[aria-disabled='true'] {
+    cursor: default;
+    color: var(--blue-deep);
+    background: var(--sky-strong);
+  }
+
+  /* Las mismas columnas que el renglón de abajo: el ícono bajo el ícono y el texto bajo el texto. */
+  .create-bar__error {
+    display: flex;
+    gap: 12px;
+    margin-bottom: -4px;
+    padding: 18px 24px 0;
+    font-weight: 550;
+    text-wrap: pretty;
+    color: var(--red-deep);
+  }
+
+  .create-bar__error svg {
+    font-size: 1.3125rem;
+  }
+
+  @media (forced-colors: active) {
+    .create-bar__box,
+    .create-bar__submit {
+      border: 1px solid;
+    }
+
+    .create-bar__box:focus-within {
+      outline: 3px solid;
+    }
+  }
+
+  @media (width <= 860px) {
+    /* Lo que recibe el foco no queda debajo de la barra. Al usarla ya está a la vista, y la página no salta. */
+    html:has(.create-bar) {
+      scroll-padding-bottom: 140px;
+    }
+
+    html:has(.create-bar__box--open) {
+      scroll-padding-bottom: 230px;
+    }
+
+    html:has(.create-bar__box:focus-within) {
+      scroll-padding-bottom: 0;
+    }
+
+    /* Ocupa su lugar al final de la lista y sigue a la vista al desplazarse: nunca tapa la última tarea. */
+    .create-bar {
+      position: sticky;
+      bottom: 0;
+      display: block;
+      padding: 28px 12px 14px;
+      background: linear-gradient(transparent, var(--surface) 28px);
+      pointer-events: none;
+    }
+
+    .create-bar__box {
+      --drop: 0 6px 18px -10px oklch(var(--shadow) / 40%);
+
+      position: static;
+      width: auto;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    .create-bar__line {
+      height: 60px;
+      padding: 0 7px 0 20px;
+    }
+
+    .create-bar__title {
+      font-size: 1rem;
+      scroll-margin-bottom: 0;
+    }
+
+    .create-bar__error {
+      padding: 18px 20px 0;
+    }
+
+    .create-bar__description {
+      width: calc(100% - 53px - 20px);
+      margin-left: 53px;
+    }
+  }
+
+  /* Con el texto muy ampliado, la barra fija taparía casi toda la lista. */
+  @media (width <= 860px) and (height <= 480px) {
+    html:has(.create-bar__box) {
+      scroll-padding-bottom: 0;
+    }
+
+    .create-bar {
+      position: static;
+    }
+  }
+}

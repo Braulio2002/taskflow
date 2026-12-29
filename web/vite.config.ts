@@ -21,6 +21,8 @@ export default defineConfig({
     setupFiles: ['src/tests/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    // Más de lo que espera una sola búsqueda en pantalla (src/tests/setup.ts): si no, falla antes de decir qué faltó.
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

@@ -8,7 +8,7 @@ import { registrationSchema, type Registration } from '../schemas/access-forms.s
 import { registerUser } from '../services/accounts.service.ts';
 import { sessionStore } from '../store/session.store.ts';
 import { describeFieldProblem } from '../utils/describe-field-problem.ts';
-import { releaseFocus } from '../utils/release-focus.ts';
+import { releaseFocus } from '../../../shared/focus/page-focus.ts';
 
 const FIELDS = ['name', 'email', 'password'] as const satisfies readonly (keyof Registration)[];
 
@@ -20,8 +20,8 @@ export function useRegistrationForm() {
   });
   const mutation = useMutation({
     mutationFn: registerUser,
-    onSuccess: (user) => {
-      sessionStore.open(user);
+    onSuccess: (session) => {
+      sessionStore.open(session);
     },
     onError: (error, registration) => {
       const [first, ...others] = findFieldProblems(error);

@@ -1,22 +1,22 @@
 import { expect, test } from 'vitest';
-import { z } from 'zod';
-import openapi from '../../../contracts/openapi.json' with { type: 'json' };
 import { marisol, problemBody, sessionOf } from './api.ts';
+import { schemaOf } from './contract.ts';
+import { pageOf, storedTask, summaryOf } from './tasks-api.ts';
 
-const contract = z
-  .object({ components: z.object({ schemas: z.record(z.string(), z.record(z.string(), z.json())) }) })
-  .parse(openapi);
+const tasks = [storedTask(1, 'pending'), storedTask(2, 'in_progress'), storedTask(3, 'completed')];
 
-function schemaOf(name: string) {
-  const schema = contract.components.schemas[name];
-  if (schema === undefined) throw new Error(`The contract has no ${name}`);
-  return z.fromJSONSchema(schema);
-}
+test.each([
+  ['Session', sessionOf(marisol)],
+  ['Problem', problemBody(422, 'VALIDATION_FAILED', [{ field: 'email', code: 'EMAIL_INVALID' }])],
+  ['TaskPage', pageOf(tasks)],
+  ['TaskPage', pageOf(tasks, 0, 1)],
+  ['TaskSummary', summaryOf(tasks)],
+  ['TaskSummary', summaryOf([])],
+])('the %s used in the tests follows the contract of the API', (name, answer) => {
+  expect(schemaOf(name).safeParse(answer).error).toBeUndefined();
+});
 
-test('the answers used in the tests follow the contract of the API', () => {
-  const problem = problemBody(422, 'VALIDATION_FAILED', [{ field: 'email', code: 'EMAIL_INVALID' }]);
-
-  expect(schemaOf('Session').safeParse(sessionOf(marisol)).error).toBeUndefined();
-  expect(schemaOf('Problem').safeParse(problem).error).toBeUndefined();
+test('an answer that the API cannot give does not pass', () => {
   expect(schemaOf('Session').safeParse({ user: marisol }).success).toBe(false);
+  expect(schemaOf('Task').safeParse({ ...tasks[0], status: 'archived' }).success).toBe(false);
 });

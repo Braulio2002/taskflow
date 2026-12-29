@@ -1,0 +1,51 @@
+@layer components {
+  .task-group {
+    margin-top: 24px;
+  }
+
+  .task-group__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+    margin-bottom: 8px;
+  }
+
+  .task-group__title {
+    display: flex;
+    gap: 8px;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .task-group__count {
+    font-weight: 450;
+    color: var(--ink-soft);
+  }
+
+  /* El margen negativo le deja su zona de clic sin separar el título de la lista. */
+  .task-group__all {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    margin: -4px -10px -4px 0;
+    padding-inline: 10px;
+    border-radius: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--blue-deep);
+  }
+
+  .task-group__all:hover {
+    background: var(--sky);
+  }
+
+  /* A la misma línea que el título del grupo. */
+  @media (width <= 860px) {
+    .task-group__all {
+      margin-block: -4.7px -3.3px;
+    }
+  }
+}
