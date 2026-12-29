@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { normalizePassword, parseNewPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../domain/password.ts';
+import { parseNewPassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../domain/password.ts';
 
 /** Texto variado y sin un patrón conocido, del largo pedido. */
 const varied = (length: number): string => 'rio-Kañete/7 mesa gris '.repeat(10).slice(0, length);
@@ -50,7 +50,8 @@ describe('parseNewPassword with a common password', () => {
 
 describe('parseNewPassword with any text', () => {
   it('FR-02 reads the same password no matter how the keyboard sends its accents', () => {
-    expect(normalizePassword('canción'.normalize('NFD'))).toBe(normalizePassword('canción'.normalize('NFC')));
+    const password = 'canción de la luna';
+    expect(parseNewPassword(password.normalize('NFD'))).toEqual({ ok: true, value: password.normalize('NFC') });
   });
 
   it('FR-01 answers for any text without failing', () => {

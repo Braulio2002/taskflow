@@ -3,7 +3,7 @@ import type { IdGenerator } from '../../../shared/application/id-generator.ts';
 import type { SecurityLog } from '../../../shared/application/security-log.ts';
 import { InvalidCredentialsError, TooManyAttemptsError } from '../domain/accounts.errors.ts';
 import type { Email } from '../domain/email.ts';
-import { normalizePassword } from '../domain/password.ts';
+import { normalizeText } from '../../../shared/domain/text.ts';
 import { openSession, type SessionId } from '../domain/session.ts';
 import { areAttemptsExhausted, secondsUntilNextAttempt } from '../domain/sign-in-attempts.ts';
 import type { User } from '../domain/user.ts';
@@ -49,7 +49,7 @@ export class SignIn {
       throw new TooManyAttemptsError(secondsUntilNextAttempt(attempts, now));
     }
 
-    const isMatch = await passwordHasher.matches(normalizePassword(password), user?.passwordHash);
+    const isMatch = await passwordHasher.matches(normalizeText(password), user?.passwordHash);
     if (user === undefined || !isMatch) {
       securityLog.record({ event: 'sign-in.failed', ...(user && { userId: user.id }) });
       throw new InvalidCredentialsError();
