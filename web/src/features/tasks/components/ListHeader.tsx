@@ -25,7 +25,7 @@ export function ListHeader({ today, search, isUpdating, isReturning, onSearch }:
   return (
     <header className="list-header">
       <PageTitle
-        className={isSearching ? 'visually-hidden' : 'list-header__title'}
+        className={isSearching ? 'visually-hidden' : 'pane__title'}
         tab={tasksTexts.name}
         focus={isReturning ? 'never' : 'on-arrival'}
       >

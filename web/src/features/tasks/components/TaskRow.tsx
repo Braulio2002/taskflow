@@ -1,12 +1,11 @@
 import { Link } from 'react-router';
-import { CheckIcon, SpinnerIcon } from '../../../shared/components/ui/index.ts';
+import { CheckIcon, Ring, SpinnerIcon } from '../../../shared/components/ui/index.ts';
+import { formatDuration } from '../../../shared/time/format-duration.ts';
 import { tasksTexts } from '../constants/tasks.texts.ts';
 import { useStatusChange } from '../hooks/useStatusChange.ts';
 import { NEXT_STATUS } from '../model/task-status.ts';
 import { elapsedMs, progressPercent } from '../model/task-time.ts';
 import type { Task } from '../types/task.ts';
-import { formatDuration } from '../utils/format-duration.ts';
-import { ProgressRing } from './ProgressRing.tsx';
 import './TaskRow.css';
 
 const { actions, saving, times } = tasksTexts.row;
@@ -46,7 +45,12 @@ export function TaskRow({ task, address, currentId, averageMs, now }: Props) {
         {isBusy && <SpinnerIcon className="spin" />}
         {!isBusy && status === 'completed' && <CheckIcon />}
         {!isBusy && status === 'in_progress' && (
-          <ProgressRing percent={progressPercent(elapsed, averageMs)} size={24} thickness={4} />
+          <Ring
+            arcs={[{ tone: 'blue', value: progressPercent(elapsed, averageMs) }]}
+            total={100}
+            size={24}
+            thickness={4}
+          />
         )}
       </button>
       <Link

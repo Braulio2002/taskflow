@@ -57,6 +57,7 @@ export const tasksTexts = {
   saving: 'Guardando',
   savingChange: 'Guardando el cambio',
   progress: (completed: number, total: number) => `${completed} de ${total} completadas`,
+  generateReport: 'Generar reporte',
   editor: {
     title: 'Editar tarea',
     fields: { title: 'Título', description: 'Descripción' },
@@ -84,6 +85,7 @@ export const tasksTexts = {
     titleRequired: 'Escribe un título para crear la tarea.',
     failed: 'No se creó la tarea. Revisa tu conexión y vuelve a enviarla.',
     alreadyDeleted: 'Esa tarea ya se había creado y después se eliminó. Envíala otra vez si la quieres de nuevo.',
+    limitReached: 'Llegaste al máximo de tareas. Elimina una para poder crear esta.',
   },
   textProblems: {
     TITLE_REQUIRED: 'Escribe un título.',

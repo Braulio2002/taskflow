@@ -1,0 +1,23 @@
+@layer components {
+  .ring {
+    fill: none;
+  }
+
+  .ring__track,
+  .ring__arc--track {
+    stroke: var(--track);
+  }
+
+  .ring__arc--blue {
+    stroke: var(--blue);
+  }
+
+  .ring__arc--blue-soft {
+    stroke: var(--blue-soft);
+  }
+
+  /* Uno solo es un avance, y sus puntas van redondas. */
+  .ring__track + .ring__arc {
+    stroke-linecap: round;
+  }
+}

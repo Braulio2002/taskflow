@@ -1,4 +1,5 @@
 import { NotFoundPane } from '../../../shared/components/ui/index.ts';
+import { useNow } from '../../../shared/hooks/useNow.ts';
 import { CreateBar } from '../components/CreateBar.tsx';
 import { ListPane } from '../components/ListPane.tsx';
 import { PageNotice } from '../components/PageNotice.tsx';
@@ -6,7 +7,6 @@ import { TaskPane } from '../components/TaskPane.tsx';
 import { taskEvents } from '../hooks/taskEvents.ts';
 import { taskInUse } from '../hooks/taskInUse.ts';
 import { useFocusKeeper } from '../hooks/useFocusKeeper.ts';
-import { useNow } from '../hooks/useNow.ts';
 import { useTasksScreen } from '../hooks/useTasksScreen.ts';
 import { TASKS_PATH, toAddress } from '../utils/task-address.ts';
 import './TasksPage.css';

@@ -1,0 +1,37 @@
+@layer components {
+  .report-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 45px;
+  }
+
+  /* Al pie del título, no a media altura. */
+  .report-header__moment {
+    padding-top: 12px;
+    color: var(--ink-soft);
+  }
+
+  .report-header__moment::first-letter {
+    text-transform: uppercase;
+  }
+
+  .report-status > .banner {
+    margin-top: 16px;
+  }
+
+  .report-wait {
+    max-width: 480px;
+    margin-top: 6px;
+    line-height: 1.5;
+    text-wrap: pretty;
+    color: var(--ink-soft);
+  }
+
+  @media (width <= 860px) {
+    .report-header__moment {
+      padding-top: 8px;
+    }
+  }
+}

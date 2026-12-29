@@ -1,5 +1,6 @@
 import { replace, type RouteObject } from 'react-router';
 import { accountsRoutes } from '../features/accounts/index.ts';
+import { reportsRoutes } from '../features/reports/index.ts';
 import { TASKS_PATH, tasksRoutes } from '../features/tasks/index.ts';
 import { loadUser, requireNoSession, requireSession } from './guards/session.guards.ts';
 import { AppLayout } from './layouts/AppLayout.tsx';
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', loader: () => replace(TASKS_PATH) },
               ...tasksRoutes,
+              ...reportsRoutes,
               { path: '*', Component: NotFoundPage },
             ],
           },

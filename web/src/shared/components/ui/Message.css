@@ -42,6 +42,10 @@
     color: var(--ink-soft);
   }
 
+  .message > :has(+ .message__code) .message__text {
+    margin-bottom: 0;
+  }
+
   .message__code {
     margin-top: 18px;
     font-size: 0.9375rem;

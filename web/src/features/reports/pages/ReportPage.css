@@ -1,0 +1,54 @@
+@layer pages {
+  .report {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .report:has(.pane--side) {
+    grid-template-columns: minmax(0, 1fr) 316px;
+  }
+
+  @media (width <= 1180px) {
+    .report:has(.pane--side) {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+  }
+
+  /* Una sola hoja blanca bajo los cubos, con el reporte y debajo sus pasos. */
+  @media (width <= 860px) {
+    .report {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      overflow: clip;
+      border-radius: var(--radius-window) var(--radius-window) 0 0;
+      background: var(--surface);
+    }
+
+    .report .pane:not(:has(.message)) {
+      flex: none;
+    }
+
+    .report > main:has(+ .pane--side) {
+      --pane-bottom: 12px;
+    }
+
+    .report .pane--side {
+      --pane-top: 20px;
+      --pane-bottom: 32px;
+
+      border-left: 0;
+      border-radius: 0;
+    }
+
+    .report .pane--side .pane__content > * {
+      max-width: 560px;
+    }
+
+    /* Lo que importa es en qué paso va, y con la silueta quedaría muy abajo. */
+    .report-status:has(.report-wait) + .report-skeleton {
+      display: none;
+    }
+  }
+}

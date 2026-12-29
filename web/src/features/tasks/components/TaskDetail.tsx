@@ -26,11 +26,7 @@ export function TaskDetail({ task, summary, now, onEdit, isPage }: Props) {
 
   return (
     <article className="task-detail" data-task-id={task.id}>
-      {isPage ? (
-        <PageTitle className="task-detail__title">{title}</PageTitle>
-      ) : (
-        <h2 className="task-detail__title">{title}</h2>
-      )}
+      {isPage ? <PageTitle className="pane__heading">{title}</PageTitle> : <h2 className="pane__heading">{title}</h2>}
       {isEditing ? (
         <TaskEditor
           task={task}

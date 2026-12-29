@@ -9,6 +9,7 @@ h1,
 h2,
 p,
 ul,
+ol,
 dl,
 dd,
 figure {
@@ -16,7 +17,8 @@ figure {
   padding: 0;
 }
 
-ul {
+ul,
+ol {
   list-style: none;
 }
 

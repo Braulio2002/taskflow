@@ -2,8 +2,16 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useLoaderData, useMatch } from 'react-router';
 import { AccountMenu, useSignOut, type User } from '../../features/accounts/index.ts';
+import { REPORT_PATH } from '../../features/reports/index.ts';
 import { TASKS_PATH } from '../../features/tasks/index.ts';
-import { Brand, ListChecksIcon, Notice, unknownAddress, WindowFrame } from '../../shared/components/ui/index.ts';
+import {
+  Brand,
+  ChartBarIcon,
+  ListChecksIcon,
+  Notice,
+  unknownAddress,
+  WindowFrame,
+} from '../../shared/components/ui/index.ts';
 import { appTexts } from '../constants/app.texts.ts';
 import { createQueryClient } from '../query-client.ts';
 import './AppLayout.css';
@@ -29,6 +37,7 @@ function AppWindow({ user }: { readonly user: User }) {
   const { closeSession, isClosing, hasFailed } = useSignOut();
   const [isUnknownAddress, setIsUnknownAddress] = useState(false);
   const isInTasks = useMatch(`${TASKS_PATH}/*`) !== null && !isUnknownAddress;
+  const isInReport = useMatch(REPORT_PATH) !== null;
 
   return (
     <WindowFrame layout="app">
@@ -48,6 +57,10 @@ function AppWindow({ user }: { readonly user: User }) {
           <Link to={TASKS_PATH} className="sections__link" aria-current={isInTasks ? 'page' : undefined}>
             <ListChecksIcon />
             <span className="sections__name">{appTexts.tasks}</span>
+          </Link>
+          <Link to={REPORT_PATH} className="sections__link" aria-current={isInReport ? 'page' : undefined}>
+            <ChartBarIcon />
+            <span className="sections__name">{appTexts.report}</span>
           </Link>
         </nav>
         <AccountMenu user={user} onSignOut={closeSession} isSigningOut={isClosing} />

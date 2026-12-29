@@ -77,7 +77,7 @@ export default defineConfig(
         {
           'src/**/{components,pages,layouts}/**/!(index|icons).{ts,tsx}': 'PASCAL_CASE',
           'src/**/hooks/*.ts': 'CAMEL_CASE',
-          'src/**/{constants,focus,guards,model,schemas,services,store,types,utils}/*.ts': 'KEBAB_CASE',
+          'src/**/{constants,focus,guards,model,schemas,services,store,time,types,utils}/*.ts': 'KEBAB_CASE',
         },
         { ignoreMiddleExtensions: true },
       ],

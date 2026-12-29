@@ -319,3 +319,33 @@ describe('FR-05 a send that the API rejects', () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 });
+
+describe('FR-05 a send over the limit of tasks', () => {
+  serveTheDemoTask();
+
+  test('BR-10 with as many tasks as allowed it says what to do, and keeps the text', async () => {
+    answerCreations(() => problem(409, 'TASK_LIMIT_REACHED'));
+    const { user } = await openBar();
+
+    await user.type(title(), 'Comprar pan{Enter}');
+
+    await waitFor(() => {
+      expect(announced('alert')).toBe('Llegaste al máximo de tareas. Elimina una para poder crear esta.');
+    });
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    expect(title()).toHaveValue('Comprar pan');
+  });
+
+  test('BR-10 after deleting another task, sending it again is enough', async () => {
+    answerCreations(() => problem(409, 'TASK_LIMIT_REACHED'), accept);
+    const { user } = await openBar();
+    await user.type(title(), 'Comprar pan{Enter}');
+    await waitFor(() => {
+      expect(announced('alert')).toContain('Llegaste al máximo de tareas.');
+    });
+
+    await user.click(submit());
+
+    expect(await screen.findByText('Creaste «Comprar pan»')).toBeVisible();
+  });
+});

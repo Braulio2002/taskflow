@@ -26,6 +26,8 @@ export function completeBrowser(): void {
   vi.stubGlobal('scrollTo', vi.fn());
   vi.stubGlobal('matchMedia', matchWidth);
   Element.prototype.scrollIntoView = vi.fn();
+  URL.createObjectURL = vi.fn();
+  URL.revokeObjectURL = vi.fn();
   HTMLDialogElement.prototype.showModal = openDialog;
   HTMLDialogElement.prototype.close = closeDialog;
 }

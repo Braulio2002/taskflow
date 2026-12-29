@@ -1,0 +1,6 @@
+@layer components {
+  .report-actions {
+    display: grid;
+    gap: 10px;
+  }
+}

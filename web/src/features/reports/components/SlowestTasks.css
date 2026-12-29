@@ -1,0 +1,108 @@
+@layer components {
+  .slowest-tasks {
+    margin-top: 26px;
+  }
+
+  .slowest-tasks__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: var(--ink-soft);
+  }
+
+  .slowest-tasks__title {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .slowest-tasks__task {
+    display: grid;
+    grid-template-columns: 344px minmax(0, 1fr) 90px;
+    gap: 14px;
+    align-items: center;
+    min-height: 32px;
+  }
+
+  .slowest-tasks__name {
+    min-width: 0;
+    padding-block: 4px;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .slowest-tasks__time {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    word-spacing: 0.08em;
+    text-align: right;
+  }
+
+  .slowest-tasks__scale {
+    position: relative;
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+  }
+
+  .slowest-tasks__bar {
+    height: 12px;
+    border-radius: 0 4px 4px 0;
+    background: var(--blue);
+  }
+
+  /* Una línea de 2 px, con un borde blanco para que también se vea sobre la barra. */
+  .slowest-tasks__average {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    margin-left: -2px;
+    border-inline: 2px solid var(--surface);
+    background: var(--ink);
+    background-clip: padding-box;
+  }
+
+  @media (width <= 1399px) {
+    .slowest-tasks__task {
+      grid-template-columns: minmax(0, 1.9fr) minmax(110px, 1fr) 90px;
+    }
+  }
+
+  @media (width <= 860px) {
+    .slowest-tasks__task {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 14px;
+      padding: 9px 0;
+    }
+
+    .slowest-tasks__name {
+      padding-block: 0;
+      line-height: 1.3;
+    }
+
+    .slowest-tasks__time {
+      grid-area: 1 / 2;
+    }
+
+    .slowest-tasks__scale {
+      grid-column: 1 / -1;
+      height: 22px;
+      margin-top: 4px;
+    }
+  }
+
+  /* Con los colores del sistema los fondos desaparecen, y la comparación es el dibujo. */
+  @media (forced-colors: active) {
+    .slowest-tasks__bar,
+    .slowest-tasks__average {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+      border-color: Canvas;
+    }
+  }
+}

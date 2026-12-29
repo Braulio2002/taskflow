@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import * as z from 'zod/mini';
 import { api, holdAnswer, marisol, problem, sessionOf } from '../../../tests/api.ts';
-import { requestPrivateApi } from '../services/private-api.ts';
+import { requestPrivateApi, requestPrivateFile } from '../services/private-api.ts';
 import { sessionStore } from '../store/session.store.ts';
 
 const RENEWAL = '/api/v1/sessions/current/tokens';
@@ -12,6 +12,10 @@ const joaquin = { ...marisol, id: '019a5b1e-0000-7e8f-9a0b-1c2d3e4f5a6b', name: 
 const renewal = vi.fn(() => HttpResponse.json({ ...sessionOf(marisol), accessToken: 'renewed-token' }));
 const askForNotes = () => requestPrivateApi({ method: 'GET', path: '/notes', schema: z.object({ count: z.number() }) });
 
+/** Sirve de respuesta y de archivo, con el nombre que la API siempre les pone. */
+const notes = () =>
+  HttpResponse.json({ count: 3 }, { headers: { 'content-disposition': 'attachment; filename="notas.json"' } });
+
 /** Una API que solo acepta este permiso, y anota los que recibe. */
 function acceptOnly(accessToken: string): (string | null)[] {
   const received: (string | null)[] = [];
@@ -19,9 +23,7 @@ function acceptOnly(accessToken: string): (string | null)[] {
     http.get(NOTES, ({ request }) => {
       const authorization = request.headers.get('authorization');
       received.push(authorization);
-      return authorization === `Bearer ${accessToken}`
-        ? HttpResponse.json({ count: 3 })
-        : problem(401, 'UNAUTHENTICATED');
+      return authorization === `Bearer ${accessToken}` ? notes() : problem(401, 'UNAUTHENTICATED');
     }),
   );
   return received;
@@ -133,5 +135,50 @@ describe('FR-04 when the session is no longer the same', () => {
 
     expect(received).toEqual([null]);
     expect(renewal).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-17 a private file', () => {
+  const askForFile = () => requestPrivateFile({ method: 'GET', path: '/notes' });
+
+  test('is renewed like any other request', async () => {
+    const received = acceptOnly('renewed-token');
+
+    await expect(askForFile()).resolves.toMatchObject({ content: expect.any(Blob) as Blob });
+
+    expect(received).toEqual(['Bearer access-token', 'Bearer renewed-token']);
+  });
+
+  test.each([
+    [
+      'the session was closed',
+      () => {
+        sessionStore.close();
+      },
+    ],
+    [
+      'another person signed in',
+      () => {
+        sessionStore.open(sessionOf(joaquin));
+      },
+    ],
+  ])('FR-04 is not given if while it arrived %s', async (_case, change) => {
+    const { untilReleased, release } = holdAnswer();
+    const asked = vi.fn();
+    api.use(
+      http.get(NOTES, async () => {
+        asked();
+        await untilReleased;
+        return notes();
+      }),
+    );
+    const file = askForFile();
+    await vi.waitFor(() => {
+      expect(asked).toHaveBeenCalled();
+    });
+    change();
+    release();
+
+    await expect(file).resolves.toBeUndefined();
   });
 });

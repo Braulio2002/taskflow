@@ -2,6 +2,7 @@ import type { TaskStatus } from '../types/task.ts';
 
 /** Con qué nombre se guarda cada respuesta. Al cambiar de persona se borra todo, en `App.tsx`. */
 export const taskKeys = {
+  all: ['tasks'],
   lists: ['tasks', 'list'],
   listsOf: (status: TaskStatus) => ['tasks', 'list', status],
   list: (status: TaskStatus, search: string) => ['tasks', 'list', status, search],

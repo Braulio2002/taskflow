@@ -1,7 +1,13 @@
 [
   {
     "name": "Lo que descarga quien abre el ingreso",
-    "path": ["dist/assets/*.js", "!dist/assets/RegisterPage-*.js", "!dist/assets/TasksPage-*.js"],
+    "path": [
+      "dist/assets/*.js",
+      "!dist/assets/RegisterPage-*.js",
+      "!dist/assets/TasksPage-*.js",
+      "!dist/assets/ReportPage-*.js",
+      "!dist/assets/format-duration-*.js"
+    ],
     "gzip": true,
     "limit": "150 kB"
   },
@@ -11,7 +17,20 @@
       "dist/assets/*.js",
       "!dist/assets/RegisterPage-*.js",
       "!dist/assets/SignInPage-*.js",
-      "!dist/assets/access-forms*.js"
+      "!dist/assets/access-forms*.js",
+      "!dist/assets/ReportPage-*.js"
+    ],
+    "gzip": true,
+    "limit": "150 kB"
+  },
+  {
+    "name": "Lo que descarga, como máximo, quien abre su reporte",
+    "path": [
+      "dist/assets/*.js",
+      "!dist/assets/RegisterPage-*.js",
+      "!dist/assets/SignInPage-*.js",
+      "!dist/assets/access-forms*.js",
+      "!dist/assets/TasksPage-*.js"
     ],
     "gzip": true,
     "limit": "150 kB"
@@ -21,6 +40,12 @@
     "path": "dist/assets/TasksPage-*.js",
     "gzip": true,
     "limit": "18 kB"
+  },
+  {
+    "name": "La pantalla del reporte",
+    "path": "dist/assets/ReportPage-*.js",
+    "gzip": true,
+    "limit": "8 kB"
   },
   {
     "name": "Estilos",

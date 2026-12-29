@@ -1,8 +1,8 @@
+import { formatDuration } from '../../../shared/time/format-duration.ts';
+import { formatMoment } from '../../../shared/time/format-moment.ts';
 import { tasksTexts } from '../constants/tasks.texts.ts';
 import { elapsedMs } from '../model/task-time.ts';
 import type { Task } from '../types/task.ts';
-import { formatDuration } from '../utils/format-duration.ts';
-import { formatMoment } from '../utils/format-moment.ts';
 import './TaskFacts.css';
 
 const { facts, row } = tasksTexts;

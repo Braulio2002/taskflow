@@ -122,5 +122,6 @@ function describeProblem(code: string | undefined, error: Error | null): Failure
   const failure = describeFailure(error);
   if (!(error instanceof ApiError)) return failure;
   if (error.is('TASK_ALREADY_DELETED')) return { text: creation.alreadyDeleted };
+  if (error.is('TASK_LIMIT_REACHED')) return { text: creation.limitReached };
   return error.isTemporary ? { ...failure, text: creation.failed } : failure;
 }

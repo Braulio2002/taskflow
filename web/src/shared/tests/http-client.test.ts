@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import * as z from 'zod/mini';
 import { api, correlationId, holdAnswer, problem } from '../../tests/api.ts';
 import { ApiError } from '../services/api-error.ts';
-import { requestApi } from '../services/http-client.ts';
+import { requestApi, requestFile } from '../services/http-client.ts';
 
 const schema = z.object({ greeting: z.string() });
 const greet = () => requestApi({ method: 'GET', path: '/greeting', schema });
@@ -160,5 +160,50 @@ describe('a failure of the connection says what happened', () => {
     expect(error.isTemporary).toBe(true);
     expect(error.fields).toEqual([]);
     expect(error.retryAfterSeconds).toBe(0);
+  });
+});
+
+describe('FR-17 a file', () => {
+  const download = () => requestFile({ method: 'GET', path: '/greeting/file', accessToken: 'access-token' });
+  const answerWith = (headers: Record<string, string>) => {
+    api.use(http.get('/api/v1/greeting/file', () => new HttpResponse('Año;Ñandú', { headers })));
+  };
+
+  test('arrives as it was sent, with the name that the API gave it', async () => {
+    answerWith({
+      'content-disposition': 'attachment; filename="saludo.csv"',
+      'content-type': 'text/csv; charset=utf-8',
+    });
+
+    const { name, content } = await download();
+
+    expect(name).toBe('saludo.csv');
+    expect(content.type).toBe('text/csv;charset=utf-8');
+    await expect(content.text()).resolves.toBe('Año;Ñandú');
+  });
+
+  test('without a name is something else, like the page of a proxy, and it is not given', async () => {
+    answerWith({ 'content-type': 'text/html' });
+
+    const error = await failureOf(download());
+
+    expect(error.failure.kind).toBe('unexpected-response');
+  });
+
+  test('that the API rejects says why', async () => {
+    api.use(http.get('/api/v1/greeting/file', () => problem(410, 'REPORT_FILE_GONE')));
+
+    const error = await failureOf(download());
+
+    expect(error.is('REPORT_FILE_GONE')).toBe(true);
+  });
+
+  test('whose connection is cut halfway is not given', async () => {
+    answerWith({});
+    vi.spyOn(Response.prototype, 'blob').mockRejectedValueOnce(new TypeError('network error'));
+
+    const error = await failureOf(download());
+
+    expect(error.failure).toEqual({ kind: 'no-connection' });
   });
 });

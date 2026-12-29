@@ -4,6 +4,9 @@
   "private": true,
   "description": "Web de TaskFlow: ingreso, tareas y reportes",
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "engines": {
     "node": ">=24.11 <25"
   },

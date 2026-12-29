@@ -40,6 +40,24 @@
     padding-block: var(--pane-top) var(--pane-bottom);
   }
 
+  /* El título de la página, sobre su contenido. */
+  .pane__title {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.032em;
+    word-spacing: 0.06em;
+  }
+
+  /* El de lo que va al lado. */
+  .pane__heading {
+    font-size: 1.6875rem;
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    word-spacing: 0.05em;
+    overflow-wrap: anywhere;
+  }
+
   /* Un mensaje solo va al medio exacto. */
   .pane__content:has(> .message:first-child) {
     padding-top: var(--pane-bottom);
@@ -61,6 +79,10 @@
 
     .pane__scroll {
       overflow: visible;
+    }
+
+    .pane__title {
+      font-size: 1.6875rem;
     }
   }
 

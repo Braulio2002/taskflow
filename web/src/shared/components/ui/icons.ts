@@ -4,11 +4,14 @@ export { default as ArrowCounterClockwiseIcon } from '@phosphor-icons/core/bold/
 export { default as ArrowLeftIcon } from '@phosphor-icons/core/bold/arrow-left-bold.svg?react';
 export { default as ArrowUpIcon } from '@phosphor-icons/core/bold/arrow-up-bold.svg?react';
 export { default as ArrowUUpLeftIcon } from '@phosphor-icons/core/bold/arrow-u-up-left-bold.svg?react';
+export { default as ChartBarIcon } from '@phosphor-icons/core/bold/chart-bar-bold.svg?react';
 export { default as CheckCircleIcon } from '@phosphor-icons/core/fill/check-circle-fill.svg?react';
 export { default as CheckFatIcon } from '@phosphor-icons/core/fill/check-fat-fill.svg?react';
 export { default as CheckIcon } from '@phosphor-icons/core/bold/check-bold.svg?react';
+export { default as CircleDashedIcon } from '@phosphor-icons/core/bold/circle-dashed-bold.svg?react';
 export { default as ClockIcon } from '@phosphor-icons/core/fill/clock-fill.svg?react';
 export { default as CompassIcon } from '@phosphor-icons/core/bold/compass-bold.svg?react';
+export { default as DownloadIcon } from '@phosphor-icons/core/bold/download-simple-bold.svg?react';
 export { default as EyeIcon } from '@phosphor-icons/core/bold/eye-bold.svg?react';
 export { default as EyeSlashIcon } from '@phosphor-icons/core/bold/eye-slash-bold.svg?react';
 export { default as ListChecksIcon } from '@phosphor-icons/core/bold/list-checks-bold.svg?react';

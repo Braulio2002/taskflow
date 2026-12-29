@@ -2,6 +2,7 @@ export const appTexts = {
   opening: 'Abriendo TaskFlow',
   sections: 'Secciones',
   tasks: 'Tareas',
+  report: 'Reporte',
   signingOut: 'Cerrando sesión',
   signOutFailed: 'No se cerró tu sesión.',
   retry: 'Reintentar',

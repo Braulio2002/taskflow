@@ -8,9 +8,21 @@
     padding-top: 20px;
   }
 
+  .completed-summary__lines {
+    display: grid;
+  }
+
   .completed-summary__text {
     font-size: 1.0625rem;
     font-weight: 650;
+  }
+
+  .completed-summary__report {
+    min-height: 26px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--blue-deep);
   }
 
   @media (width <= 860px) or (height <= 820px) {
