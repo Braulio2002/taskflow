@@ -24,21 +24,31 @@ Los cambios de una persona deben aplicarse en orden. Con dos workers leyendo la 
 
 | Fallo | Qué hace el worker | ¿Gasta un intento? |
 |---|---|---|
-| PostgreSQL no responde | Devuelve el mensaje con `basic.nack` antes de cerrar el canal, deja de consumir y espera a que vuelva | No |
+| PostgreSQL no responde | Conserva el mensaje y su turno, y reintenta ese mismo evento. Si pasan 10 minutos sin avanzar, deja de recibir (`basic.cancel`), devuelve el mensaje con `basic.nack` y se vuelve a conectar cuando la base responde | No |
 | El worker muere o pierde la conexión con un mensaje en la mano | Nada: RabbitMQ lo devuelve solo | Sí. Al tercero va a la cola de muertos, y el hueco se corrige con la copia completa |
 | El mensaje no se puede procesar | Espera un momento y lo devuelve con `basic.reject` | Sí. Al tercero va a la cola de muertos |
 | El mensaje está mal formado | Va directo a la cola de muertos | No aplica |
 
 La diferencia entre `nack` y `reject` existe desde RabbitMQ 4.3. Antes, los dos gastaban intentos y una caída larga de la base mandaba mensajes sanos a la cola de muertos. Por eso la versión de la imagen está fijada.
 
+El worker no devuelve el mensaje enseguida para no perder el orden. En cuanto deja de recibir, RabbitMQ activa al otro worker y le entrega el evento siguiente antes de recuperar este, y la copia queda con un hueco. El límite de 10 minutos existe porque RabbitMQ le quita el mensaje a quien no contesta en 30, y eso sí gasta un intento.
+
+Al devolverlo también importa el orden de los pasos. Sin dejar de recibir primero, RabbitMQ lo entrega otra vez por el mismo canal, y cerrar ese canal con el mensaje en la mano gasta un intento. Lo encontró una prueba con la base caída.
+
+La API recibe las respuestas del worker con las mismas reglas, salvo la espera: devuelve el mensaje enseguida, porque en esa cola el orden no importa.
+
+Volver a conectarse tampoco cuenta como estar bien: la base puede contestar una consulta de prueba y fallar con cada mensaje, por ejemplo con el disco lleno. La espera entre intentos crece hasta que un mensaje se atiende.
+
 No se usa la espera entre reintentos de RabbitMQ (`delayed-retry`): dejaría pasar el mensaje siguiente y crearía un hueco.
 
 ## Consecuencias
 
 - Agregar workers da respaldo, no velocidad.
+- Si solo el worker activo pierde su base, el relevo tarda hasta 10 minutos, tenga o no un mensaje en la mano: uno podría venir en camino, y al soltar el turno el siguiente se le adelantaría. Mientras espera, su contenedor aparece como no saludable. En ese relevo todavía puede quedar un hueco, que se corrige con la copia completa.
+- Apagar el worker mientras espera a la base gasta un intento. Con la base caída no pasa de uno: al arrancar otra vez no toma mensajes hasta que contesta. Si contesta pero no deja guardar, por ejemplo con el disco lleno, apagarlo tres veces sí manda ese mensaje a la cola de muertos, y el hueco se corrige con la copia completa.
 - El techo es lo que procesa un worker. Si algún día queda corto, el paso siguiente es repartir a las personas en varias colas, y eso no cambia los eventos ni el cálculo.
 - Una sola cola significa que un mensaje que se reintenta hace esperar a todos. Por eso son tres intentos y cada consulta del worker tiene 5 segundos.
 - Las colas son `quorum` aunque hay un solo nodo, así que aquí no replican. Se usan por el límite de intentos y por el envío seguro a la cola de muertos, y la misma definición sirve con tres nodos.
 - Los límites van en políticas y no como argumentos de la cola. Los argumentos no se pueden cambiar después, y una política sí.
 
-**Evidencia:** `tests/infrastructure/rabbitmq.sh` comprueba el consumidor activo único y los límites de las cuatro colas. Pendiente: la prueba con dos workers, en la fase 2, y la medición de NFR-03, en la fase 4.
+**Evidencia:** `tests/infrastructure/rabbitmq.sh` comprueba el consumidor activo único y los límites de las cuatro colas. `worker/tests/integration/test_handover.py` prueba el relevo entre dos workers cuando uno se apaga, y que uno sin base por un momento conserva su turno. `worker/tests/integration/test_image.py` mata al worker con `SIGKILL`. `worker/tests/integration/test_failures.py`, `worker/tests/integration/test_events.py` y `api/src/core/tests/rabbitmq-consumer.integration.test.ts` comprueban la tabla de fallos. Pendiente: la medición de NFR-03, en la fase 4.

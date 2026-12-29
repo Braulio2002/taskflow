@@ -1,0 +1,148 @@
+[project]
+name = "taskflow-worker"
+version = "0.1.0"
+description = "Servicio B de TaskFlow: mantiene una copia de las tareas y arma los reportes"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "aio-pika==10.2.6",
+  "asyncpg==0.32.0",
+  "pydantic==2.14.4",
+]
+
+[dependency-groups]
+dev = [
+  "asyncpg-stubs==0.32.0",
+  "deptry==0.25.1",
+  "hypothesis==6.174.1",
+  "import-linter==2.17",
+  "jsonschema==4.26.0",
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.7",
+  "testcontainers==4.15.0",
+  "types-jsonschema==4.26.0.20261006",
+  "vulture==2.16",
+]
+
+# Aparte porque solo corre en Linux y no hace falta para los demás controles.
+mutation = ["mutmut==3.10.0"]
+
+[build-system]
+requires = ["uv_build==0.13.15"]
+build-backend = "uv_build"
+
+[tool.uv]
+# La misma espera que la API (.npmrc): un paquete malicioso suele retirarse en sus primeros días.
+exclude-newer = "14 days"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# El límite de anidamiento (PLR1702) todavía es una regla de prueba: solo funciona así y si se nombra entera.
+preview = true
+explicit-preview-rules = true
+select = [
+  "A", "ANN", "ARG", "ASYNC", "B", "BLE", "C4", "C90", "DTZ", "E", "ERA", "F", "FBT", "FURB", "G", "I", "ICN",
+  "LOG", "N", "PERF", "PGH", "PIE", "PL", "PLR1702", "PT", "PTH", "RET", "RUF", "S", "SIM", "T20", "TID", "UP", "W",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-positional-args = 4
+max-statements = 40
+max-nested-blocks = 3
+
+# El dominio y los casos de uso no leen el reloj ni el azar, ni inventan IDs.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "El dominio no lee el reloj."
+"uuid.uuid4".msg = "El dominio no inventa IDs."
+"uuid.uuid7".msg = "El dominio no inventa IDs."
+
+[tool.ruff.lint.per-file-ignores]
+"src/taskflow_worker/infrastructure/*" = ["TID251"]
+# S101: pytest comprueba con assert. S311: el azar de las pruebas no protege nada. PLR2004: un número suelto en una
+# comprobación se entiende mejor que una constante lejos de ella.
+"tests/*" = ["PLR2004", "S101", "S311", "TID251"]
+
+[tool.mypy]
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+mypy_path = "src,tests"
+explicit_package_bases = true
+enable_error_code = ["explicit-override", "ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+
+[tool.importlinter]
+root_packages = ["taskflow_worker"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Cada capa solo conoce a las de adentro"
+type = "layers"
+layers = [
+  "taskflow_worker.__main__ | taskflow_worker.dead_letters | taskflow_worker.healthcheck",
+  "taskflow_worker.infrastructure",
+  "taskflow_worker.application",
+  "taskflow_worker.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "El dominio y los casos de uso no conocen librerías, reloj ni azar"
+type = "forbidden"
+source_modules = ["taskflow_worker.application", "taskflow_worker.domain"]
+forbidden_modules = [
+  "aio_pika", "aiormq", "asyncio", "asyncpg", "logging", "os", "pydantic", "random", "secrets", "time",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config --import-mode=importlib"
+pythonpath = ["tests"]
+filterwarnings = ["error"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+branch = true
+source = ["taskflow_worker"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = [
+  # Los métodos de un Protocol solo describen el puerto: nunca se ejecutan.
+  '^\s*\.\.\.$',
+  ': \.\.\.$',
+  # Ramas que el compilador demuestra imposibles.
+  'assert_never\(',
+  'if __name__ == "__main__":',
+]
+
+[tool.vulture]
+paths = ["src", "tests"]
+# Con más confianza se le escapan las funciones, las clases y los métodos sin uso, que valen 60.
+min_confidence = 60
+# Los usa otro, por su nombre: Pydantic, el logging estándar y pytest.
+ignore_names = ["model_config", "schema_version", "format", "pytestmark"]
+ignore_decorators = ["@pytest.fixture*"]
+
+# Se ejecuta en Linux con "uv run --group mutation mutmut run".
+[tool.mutmut]
+source_paths = ["src"]
+only_mutate = ["src/taskflow_worker/domain/*", "src/taskflow_worker/application/*"]
+pytest_add_cli_args_test_selection = [
+  "tests/unit/test_apply_event.py", "tests/unit/test_owner_copy.py", "tests/unit/test_task_copy.py",
+]

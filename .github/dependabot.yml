@@ -10,7 +10,7 @@ updates:
       actions: { patterns: ["*"] }
 
   - package-ecosystem: docker
-    directories: [/api, /web, /infrastructure/tools, /infrastructure/postgres, /infrastructure/rabbitmq]
+    directories: [/api, /web, /worker, /infrastructure/tools, /infrastructure/postgres, /infrastructure/rabbitmq]
     schedule: { interval: weekly }
     cooldown: { default-days: 14 }
     groups:
@@ -22,6 +22,15 @@ updates:
     cooldown: { default-days: 14 }
     groups:
       # Lo pequeño junto. Una versión mayor llega sola, porque puede pedir cambios.
+      packages:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /worker
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
       packages:
         patterns: ["*"]
         update-types: [minor, patch]

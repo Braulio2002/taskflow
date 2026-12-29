@@ -88,7 +88,8 @@ compose() { docker compose config --quiet; }
 # La regla excluida es EXC-006: está en docs/exceptions.md.
 code() {
   on_published "$SEMGREP" 'semgrep scan --metrics off --error --quiet --timeout 30 \
-    --config p/default --config p/typescript --config p/react --config p/nodejs --config p/owasp-top-ten \
+    --config p/default --config p/typescript --config p/react --config p/nodejs --config p/python \
+    --config p/owasp-top-ten \
     --exclude-rule generic.nginx.security.header-redefinition.header-redefinition .'
 }
 

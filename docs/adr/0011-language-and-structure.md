@@ -27,4 +27,4 @@ Cada servicio tiene su carpeta y sus dependencias. No comparten código, solo lo
 - Agregar otro idioma a la web no toca la API.
 - Un cambio que afecta a dos servicios se nota, porque pasa por `contracts/`.
 
-**Evidencia:** [`CONTRIBUTING.md`](../../CONTRIBUTING.md) y las reglas de nombres de `api/eslint.config.js` y `web/eslint.config.js`. Pendiente: las del worker.
+**Evidencia:** [`CONTRIBUTING.md`](../../CONTRIBUTING.md) y las reglas de nombres de `api/eslint.config.js`, `web/eslint.config.js` y `worker/pyproject.toml`.

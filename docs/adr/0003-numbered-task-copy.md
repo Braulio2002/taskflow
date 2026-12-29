@@ -40,6 +40,8 @@ Dos pestañas no pueden cruzarse, porque la segunda espera en el paso 1 y lee lo
 | Uno menor o igual al último | Lo ignora: es un repetido |
 | Uno mayor | Hay un hueco: marca la copia como incompleta y sigue |
 
+Un tipo de evento que el worker no conoce cuenta como un hueco. Si se borra la cuenta, se borran sus tareas y queda solo la fila de la persona, con su identificador y su último número: sin ese número, un evento repetido volvería a crear sus datos.
+
 Con la copia incompleta no se calcula. Al llegar un pedido de reporte, el worker pide una copia completa y la API la envía en lotes de 500 tareas, leídos en una sola transacción y con números consecutivos. Siempre va al menos un lote, aunque la persona no tenga tareas.
 
 El primer lote vacía la copia y anota su número en `owners.snapshot_first_sequence`. Cualquier hueco borra esa anotación. El último lote, el `n` de `n`, da la copia por completa solo si su número es el anotado más `n - 1`. Así, si se pierde un lote, la copia nunca se da por buena.
@@ -57,4 +59,4 @@ De vuelta no hay numeración. Cada aviso del worker lleva el número del pedido 
 - Al restaurar un respaldo, el contador pasa a la hora actual en milisegundos. Así queda por encima de lo que el worker ya vio, aunque se restaure dos veces el mismo archivo.
 - Pedir la copia por HTTP sería más corto. Se descartó porque haría falta otra autenticación entre servicios, el worker dependería de que la API responda y habría que decidir en qué punto de la serie encaja lo recibido.
 
-**Evidencia:** pendiente. Las pruebas con números repetidos, saltados y desordenados van en la fase 2; la de borrar el volumen de la cola, en la fase 4.
+**Evidencia:** `worker/tests/unit/test_apply_event.py` inventa historias de cambios, las repite y les quita eventos: la copia siempre termina igual, o marcada como incompleta. `worker/tests/integration/test_failures.py` corta la base y la cola en medio del trabajo, y la copia queda como si no hubiera habido cortes. `tests/infrastructure/restart.sh` apaga RabbitMQ y el worker, y al volver compara la copia con las tareas de la API. `api/src/features/tasks/tests/tasks.integration.test.ts` comprueba que la numeración no tiene huecos aunque lleguen peticiones a la vez. Pendiente: la copia completa de punta a punta, en la fase 3, y borrar el volumen de la cola, en la fase 4.
