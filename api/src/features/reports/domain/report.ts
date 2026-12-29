@@ -45,12 +45,13 @@ export type ReportOutcome =
 export type Report = ReportRequest & ReportOutcome;
 export type InProgressReport = ReportRequest & Extract<ReportOutcome, { status: 'in_progress' }>;
 
-export function requestReport(request: Omit<ReportRequest, 'expiresAt' | 'snapshotSentAt'>): InProgressReport {
-  return { ...request, expiresAt: expiryOf(request.requestedAt), snapshotSentAt: null, status: 'in_progress' };
-}
-
 export function expiryOf(requestedAt: Date): Date {
   return new Date(requestedAt.getTime() + REPORT_TIMEOUT_MS);
+}
+
+/** Recibe la hora límite ya calculada: es la misma que se le avisó al worker al conseguir el número. */
+export function requestReport(request: Omit<ReportRequest, 'snapshotSentAt'>): InProgressReport {
+  return { ...request, snapshotSentAt: null, status: 'in_progress' };
 }
 
 function requestOf(report: Report): ReportRequest {

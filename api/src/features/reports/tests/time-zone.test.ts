@@ -6,7 +6,7 @@ describe('parseTimeZone', () => {
     ['America/Lima', 'America/Lima'],
     ['america/lima', 'America/Lima'],
     ['UTC', 'UTC'],
-  ])('FR-18 reads %s as %s', (text, timeZone) => {
+  ])('FR-13 reads %s as %s', (text, timeZone) => {
     expect(parseTimeZone(text)).toEqual({ ok: true, value: timeZone });
   });
 
@@ -17,7 +17,7 @@ describe('parseTimeZone', () => {
     ['that was retired, and only JavaScript still knows', 'systemv/est5edt'],
     ['that is a path', '../../etc/passwd'],
     ['that is too long', 'A'.repeat(TIME_ZONE_MAX_LENGTH + 1)],
-  ])('FR-18 rejects a time zone %s', (_case, text) => {
+  ])('FR-13 rejects a time zone %s', (_case, text) => {
     expect(parseTimeZone(text)).toEqual({ ok: false, code: 'TIME_ZONE_UNKNOWN' });
   });
 });

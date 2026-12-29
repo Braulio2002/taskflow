@@ -24,7 +24,7 @@ export class JwtAccessTokens implements AccessTokenIssuer, AccessTokenVerifier {
     const sessionEndsAt = Math.floor(session.expiresAt.getTime() / 1000);
     const expiresAt = Math.min(issuedAt + ACCESS_TOKEN_SECONDS, sessionEndsAt);
 
-    const value = await new SignJWT({ sid: session.id })
+    const value = await new SignJWT()
       .setProtectedHeader({ alg: TOKEN_ALGORITHM, typ: HEADER_TYPE })
       .setSubject(session.userId)
       .setIssuer(TOKEN_ISSUER)

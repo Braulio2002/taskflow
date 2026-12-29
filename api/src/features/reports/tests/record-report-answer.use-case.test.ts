@@ -44,7 +44,7 @@ describe('RecordReportAnswer', () => {
     expect(harness.stored(report.id)).toEqual(stored);
   });
 
-  it('BR-06 ignores the answer to an earlier request, or to a report that is gone', async () => {
+  it('FR-14 ignores the answer to an earlier request, or to a report that is gone', async () => {
     expect(await harness.answer({ ...report, sequence: report.sequence + 1 })).toBe(false);
     expect(await harness.answer({ ...report, sequence: report.sequence + 1 }, FAILED)).toBe(false);
     expect(await harness.answer({ ...report, id: 'another' as ReportId })).toBe(false);

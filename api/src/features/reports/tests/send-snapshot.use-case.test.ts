@@ -17,7 +17,7 @@ const sent = (): { type: string; data: object }[] =>
   harness.store.events.slice(1).map(({ type, data }) => ({ type, data }));
 
 describe('SendSnapshot', () => {
-  it('BR-06 sends every task in parts, and then the request again with its new number', async () => {
+  it('FR-12 sends every task in parts, and then the request again with its new number', async () => {
     harness.store.tasks = tasks(1001);
     expect(await harness.sendSnapshot(report)).toBe(true);
     expect(sent()).toEqual([
@@ -32,13 +32,13 @@ describe('SendSnapshot', () => {
     expect(harness.stored(report.id)).toEqual({ ...report, sequence: 5, snapshotSentAt: harness.now });
   });
 
-  it('BR-06 sends one empty part when there are no tasks, so that the copy is emptied too', async () => {
+  it('FR-12 sends one empty part when there are no tasks, so that the copy is emptied too', async () => {
     await harness.sendSnapshot(report);
     expect(sent()[0]).toEqual({ type: 'snapshot.sent', data: { part: 1, parts: 1, tasks: [] } });
     expect(sent()).toHaveLength(2);
   });
 
-  it('BR-06 does not add an empty part at the end when the last one is full', async () => {
+  it('does not add an empty part at the end when the last one is full', async () => {
     harness.store.tasks = tasks(500);
     await harness.sendSnapshot(report);
     expect(sent()).toHaveLength(2);
@@ -56,7 +56,7 @@ describe('SendSnapshot when there is nothing more to send', () => {
     expect(harness.stored(report.id).status).toBe('in_progress');
   });
 
-  it('BR-06 the report fails if the copy is still incomplete after sending it', async () => {
+  it('FR-15 the report fails if the copy is still incomplete after sending it', async () => {
     await harness.sendSnapshot(report);
     const count = harness.store.events.length;
     expect(await harness.sendSnapshot(harness.stored(report.id))).toBe(true);

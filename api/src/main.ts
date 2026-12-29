@@ -5,6 +5,9 @@ import { createDatabase } from './core/database/database.ts';
 import { createLogger } from './core/logging/logger.ts';
 import { systemClock } from './core/time/system-clock.ts';
 
+/** Fijo: es el mismo que esperan el Dockerfile, la prueba de salud de Compose y Nginx. */
+const HTTP_PORT = 3000;
+
 const config = loadConfig(process.env);
 const logger = createLogger(config.logLevel);
 const database = createDatabase(config.database, logger);
@@ -31,4 +34,4 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 }
 
 background.start();
-await server.listen({ host: '0.0.0.0', port: config.httpPort });
+await server.listen({ host: '0.0.0.0', port: HTTP_PORT });

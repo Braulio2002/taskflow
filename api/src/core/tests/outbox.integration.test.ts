@@ -97,7 +97,7 @@ describe('publishing to RabbitMQ', () => {
     expect(JSON.stringify(queue.of(person.id))).not.toContain('No sale de la API');
   });
 
-  it('BR-06 erases the content of an event once it is delivered, because it has titles', async () => {
+  it('erases the content of an event once it is delivered, because it has titles', async () => {
     startPublisher(rabbitMqPublisher(inject('rabbitMq').api, 'taskflow.events'));
     await person.createTask('Llamar');
     await expect.poll(async () => waitingEvents(person.id), WAIT).toBe(0);

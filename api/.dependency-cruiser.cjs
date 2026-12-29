@@ -40,7 +40,7 @@ module.exports = {
       name: 'core-and-shared-ignore-features',
       severity: 'error',
       from: { path: '^src/(core|shared)/' },
-      to: { path: '^src/(features/|app\\.ts|main\\.ts)' },
+      to: { path: '^src/(features/|[^/]+\\.ts$)' },
     },
     {
       name: 'shared-ignores-core',

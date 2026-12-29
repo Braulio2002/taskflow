@@ -90,7 +90,7 @@ describe('POST /reports', () => {
   it.each([
     [{}, 'INVALID_TYPE'],
     [{ timeZone: 'America/Macondo' }, 'TIME_ZONE_UNKNOWN'],
-  ])('FR-18 rejects %j', async (payload, code) => {
+  ])('FR-13 rejects %j', async (payload, code) => {
     const response = await person.send('POST', '/reports', { payload });
     expect(response.statusCode).toBe(422);
     expect(response.json()).toMatchObject({ errors: [{ field: 'timeZone', code }] });

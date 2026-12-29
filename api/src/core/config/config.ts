@@ -8,7 +8,7 @@ const environmentSchema = z.object({
   TASKFLOW_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(600),
   TASKFLOW_TASKS_PER_PERSON: z.coerce.number().int().min(1).default(20_000),
   TASKFLOW_REPORTS_PER_HOUR: z.coerce.number().int().min(1).default(30),
-  HTTP_PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
+  // Compose no define ninguna de estas: usa su valor por defecto. Existen para correr el servicio en otro lugar, como AWS.
   DATABASE_HOST: z.string().min(1).default('postgres'),
   DATABASE_PORT: z.coerce.number().int().min(1).max(65_535).default(5432),
   DATABASE_NAME: z.string().min(1).default('taskflow_api'),
@@ -49,7 +49,6 @@ export interface Config {
   readonly reportsPerHour: number;
   /** Donde el worker deja los archivos. La API solo los lee. */
   readonly reportsDirectory: string;
-  readonly httpPort: number;
   readonly database: DatabaseConfig;
   readonly rabbitMq: RabbitMqConfig;
   /** De esta clave salen las que firman los tokens y ocultan los intentos de ingreso. */
@@ -77,7 +76,6 @@ export function loadConfig(environment: NodeJS.ProcessEnv): Config {
     tasksPerPerson: values.TASKFLOW_TASKS_PER_PERSON,
     reportsPerHour: values.TASKFLOW_REPORTS_PER_HOUR,
     reportsDirectory: values.REPORTS_DIRECTORY,
-    httpPort: values.HTTP_PORT,
     database: {
       host: values.DATABASE_HOST,
       port: values.DATABASE_PORT,

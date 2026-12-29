@@ -2,8 +2,8 @@ import { jwtVerify } from 'jose';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MASTER_KEY, PUBLIC_ORIGIN, TestApp } from '../../../../tests/support/test-app.ts';
-import { deriveKey } from '../../../core/security/derive-key.ts';
 import { SESSION_DURATION_MS } from '../domain/session.ts';
+import { deriveKey } from '../infrastructure/derive-key.ts';
 import { Browser, newAccount } from './support/browser.ts';
 
 const MINUTE_MS = 60_000;
@@ -239,7 +239,7 @@ describe('requests from another site', () => {
 });
 
 describe('the access token', () => {
-  it('FR-04 signs an access token of 15 minutes that only names the person and the session', async () => {
+  it('FR-04 signs an access token of 15 minutes that only names the person', async () => {
     const response = await newBrowser().register(newAccount());
     const { accessToken, user } = response.json<{ accessToken: string; user: { id: string } }>();
     const issuedAt = new Date(response.cookies[0]?.expires ?? 0).getTime() / 1000 - 30 * 24 * 3600;
@@ -254,7 +254,6 @@ describe('the access token', () => {
       iss: 'taskflow-api',
       aud: 'taskflow-web',
       sub: user.id,
-      sid: expect.any(String) as string,
       iat: issuedAt,
       exp: issuedAt + 900,
     });

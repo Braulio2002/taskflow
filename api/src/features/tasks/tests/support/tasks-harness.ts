@@ -77,3 +77,12 @@ export class TasksHarness {
     return this.#deleteTask.execute(ownerId, id);
   }
 }
+
+/** Una tarea creada hace un momento, sin su evento: lo que quede registrado después es del cambio que se prueba. */
+export async function harnessWithTask(): Promise<{ harness: TasksHarness; task: Task }> {
+  const harness = new TasksHarness();
+  const { task } = await harness.create('Llamar', { description: 'Antes de las 5' });
+  harness.store.events = [];
+  harness.advance(1500);
+  return { harness, task };
+}

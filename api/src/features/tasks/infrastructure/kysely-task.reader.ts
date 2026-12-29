@@ -5,6 +5,7 @@ import type { TaskQuery, TaskReader } from '../application/tasks.ports.ts';
 import type { SearchText } from '../domain/search-text.ts';
 import { averageResolutionSeconds, type TaskSummary } from '../domain/task-summary.ts';
 import type { Task, TaskId } from '../domain/task.ts';
+import { KyselyTaskRepository } from './kysely-task.repository.ts';
 import { TASK_COLUMNS, toTask } from './task.row.ts';
 import type { TasksDatabase } from './tasks.tables.ts';
 
@@ -18,14 +19,8 @@ export class KyselyTaskReader implements TaskReader {
     this.#database = database;
   }
 
-  async find(ownerId: UserId, id: TaskId): Promise<Task | undefined> {
-    const row = await this.#database
-      .selectFrom('tasks')
-      .select(TASK_COLUMNS)
-      .where('user_id', '=', ownerId)
-      .where('id', '=', id)
-      .executeTakeFirst();
-    return row && toTask(row);
+  find(ownerId: UserId, id: TaskId): Promise<Task | undefined> {
+    return new KyselyTaskRepository(this.#database, ownerId).find(id);
   }
 
   async list(ownerId: UserId, { status, search, after, limit }: TaskQuery): Promise<Task[]> {

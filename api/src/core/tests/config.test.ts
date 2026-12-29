@@ -27,7 +27,6 @@ describe('loadConfig', () => {
       tasksPerPerson: 20_000,
       reportsPerHour: 30,
       reportsDirectory: '/reports',
-      httpPort: 3000,
       database: { host: 'postgres', port: 5432, name: 'taskflow_api', user: 'taskflow_api', password: SECRET },
       rabbitMq: { host: 'rabbitmq', port: 5672, vhost: 'taskflow', user: 'taskflow_api', password: SECRET },
     });
@@ -44,7 +43,6 @@ describe('loadConfig', () => {
   it.each([
     ['TASKFLOW_PUBLIC_URL', 'ftp://example.com'],
     ['TASKFLOW_LOG_LEVEL', 'verbose'],
-    ['HTTP_PORT', '70000'],
     ['TASKFLOW_REQUESTS_PER_MINUTE', '0'],
     ['TASKFLOW_TASKS_PER_PERSON', '0'],
     ['TASKFLOW_REPORTS_PER_HOUR', 'many'],

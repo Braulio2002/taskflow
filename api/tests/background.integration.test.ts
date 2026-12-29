@@ -82,7 +82,7 @@ describe('the API and the worker', () => {
 describe('the API when the worker misses a change', () => {
   startTheWork();
 
-  it('BR-06 when the worker misses a change, it receives every task and the request again', async () => {
+  it('FR-12 when the worker misses a change, it receives every task and the request again', async () => {
     const task = await person.createTask('Llamar', { description: 'No sale de la API' });
     const { id: reportId, correlationId } = await person.requestReport();
     const request = (await receive(2))[1];
@@ -101,7 +101,7 @@ describe('the API when the worker misses a change', () => {
     expect(JSON.stringify(snapshot)).not.toContain('No sale de la API');
   });
 
-  it('BR-06 many tasks go in parts of 500, in a fixed order', async () => {
+  it('many tasks go in parts of 500, in a fixed order', async () => {
     await sql`
       INSERT INTO tasks (id, user_id, title, title_search, status, created_at, updated_at)
       SELECT uuidv7(), ${person.id}, 'Tarea ' || n, 'tarea ' || n, 'pending', now(), now()
