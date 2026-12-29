@@ -16,7 +16,7 @@ El reto pide un solo comando para levantar todo y ninguna credencial escrita. Un
 
 ## Decisión
 
-Un contenedor que se ejecuta una vez crea siete claves al azar y deja a cada servicio solo las suyas, en un volumen de lectura. Los servicios las leen de un archivo y no de una variable de entorno, que aparecería en `docker inspect`.
+Un contenedor que se ejecuta una vez crea las claves al azar y deja a cada servicio solo las suyas, en un volumen de lectura. Los servicios las leen de un archivo y no de una variable de entorno, que aparecería en `docker inspect`.
 
 Las definiciones de RabbitMQ llevan solo el hash de las contraseñas, así que ese archivo no sirve para entrar. Al conectarse, cada servicio sí envía la suya, dentro de la red interna.
 

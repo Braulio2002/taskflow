@@ -1,6 +1,6 @@
 # Requisitos
 
-Cada requisito tiene un código. La prueba que lo demuestra empieza con él y los commits lo citan, así que se puede buscar `FR-08` y encontrar la regla, el código y su prueba. Las pruebas técnicas, como las de los registros, no llevan código.
+Cada requisito tiene un código. La prueba que lo demuestra empieza con él y los commits lo citan, así que se puede buscar `FR-08` y encontrar la regla, el código y su prueba. En Python el código va dentro del nombre de la función, sin guiones: `test_fr_12_…`. Las pruebas técnicas, como las de los registros, no llevan código.
 
 ## Problema y alcance
 

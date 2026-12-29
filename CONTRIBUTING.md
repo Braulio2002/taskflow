@@ -23,7 +23,7 @@ tests/                Pruebas del sistema completo y de las migraciones
 docs/                 Arquitectura, decisiones y guías
 ```
 
-Una carpeta se crea con su primer archivo. No hay carpetas vacías ni `utils`, `helpers` o `common`.
+Una carpeta se crea con su primer archivo: no hay carpetas vacías. Tampoco hay `helpers` ni `common`. `utils/` existe solo dentro de una feature de la web, con funciones puras en archivos que dicen lo que hacen, y nunca con un `utils.ts`.
 
 ### Dentro de cada servicio
 
@@ -84,9 +84,9 @@ function revokeSession(session: Session, now: Date): Session {
 
 ## Pruebas
 
-- Si la prueba demuestra un requisito, su nombre empieza con él: `FR-08 rejects completing a pending task`. La lista está en [`docs/requirements.md`](docs/requirements.md).
+- Si la prueba demuestra un requisito, su nombre empieza con él: `FR-08 rejects completing a pending task`, o `test_fr_12_…` en Python. La lista está en [`docs/requirements.md`](docs/requirements.md).
 - Una conducta por prueba: preparar, actuar, comprobar. Los datos salen de *builders* e incluyen tildes y emojis.
-- Las unitarias no tocan red ni base; solo la configuración y el contrato leen archivos. Las de integración usan PostgreSQL y RabbitMQ reales.
+- Las unitarias no tocan red ni base; solo la configuración, el contrato y el latido del worker usan archivos. Las de integración usan PostgreSQL y RabbitMQ reales.
 - Todo error corregido empieza con una prueba que falla.
 - Cobertura mínima: 80 % de líneas y ramas, y 90 % en el código nuevo.
 
@@ -121,6 +121,15 @@ npm test
 ```
 
 `check` revisa formato, tipos, linter, límites entre carpetas y código sin uso. `npm test` falla si la cobertura baja de 90 %. En la API, además, levanta un PostgreSQL y un RabbitMQ con Docker, y falla si cambiaste una ruta sin actualizar el contrato con `npm run contract`.
+
+Si cambiaste el worker, desde la raíz y con [uv](https://docs.astral.sh/uv/):
+
+```bash
+bash worker/check.sh
+uv run --directory worker --locked pytest --cov
+```
+
+`check.sh` revisa lo mismo que en los otros servicios. Las pruebas levantan un PostgreSQL y un RabbitMQ con Docker, y también construyen la imagen y la prueban.
 
 Si cambiaste la web, recórrela también con los navegadores: `npm run test:e2e`, con el sistema en marcha. La primera vez hay que bajarlos con `npx playwright install chromium firefox webkit`; en Linux, con `--with-deps`.
 
