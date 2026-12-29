@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    name: Repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Con todo el historial, para buscar claves también en commits anteriores.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/check-repository.sh
+
+  migrations:
+    name: Migrations up, down and up again
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tests/infrastructure/migrations.sh
+
+  # Lo mismo que hará quien evalúa: clonar y ejecutar un comando, en Intel y en ARM.
+  clean-start:
+    name: Clean start (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Como en un equipo con permisos cerrados (umask 077): el arranque no debe depender de eso.
+      - run: chmod -R go-rwx database infrastructure tests
+      - run: docker compose up --build --detach
+      - run: bash tests/infrastructure/check.sh
+      - run: bash tests/infrastructure/restart.sh
+      - run: bash scripts/scan-images.sh
+      - if: failure()
+        run: docker compose logs --no-color

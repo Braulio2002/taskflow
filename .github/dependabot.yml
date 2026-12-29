@@ -1,0 +1,17 @@
+# Propone las versiones nuevas una vez por semana, en un pull request que pasa por CI.
+# No ve las imágenes de scripts/check-repository.sh: esas se actualizan a mano.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: docker
+    directories: [/infrastructure/tools, /infrastructure/postgres, /infrastructure/rabbitmq]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups:
+      images: { patterns: ["*"] }
