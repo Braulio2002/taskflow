@@ -26,10 +26,10 @@ SELECT pg_temp.expect_violation('sessions_expiry_check',
 SELECT pg_temp.expect_violation('refresh_tokens_token_hash_check',
   $$INSERT INTO refresh_tokens (token_hash, session_id, created_at)
     VALUES ('\x00', '00000000-0000-7000-8000-000000000002', now())$$);
-SELECT pg_temp.expect_violation('login_attempts_attempt_key_check',
-  $$INSERT INTO login_attempts (attempt_key, failures, window_started_at) VALUES ('\x00', 1, now())$$);
-SELECT pg_temp.expect_violation('login_attempts_failures_check',
-  $$INSERT INTO login_attempts (attempt_key, failures, window_started_at) VALUES (sha256('a'), 0, now())$$);
+SELECT pg_temp.expect_violation('sign_in_attempts_attempt_key_check',
+  $$INSERT INTO sign_in_attempts (attempt_key, failures, window_started_at) VALUES ('\x00', 1, now())$$);
+SELECT pg_temp.expect_violation('sign_in_attempts_failures_check',
+  $$INSERT INTO sign_in_attempts (attempt_key, failures, window_started_at) VALUES (sha256('a'), 0, now())$$);
 
 CREATE FUNCTION pg_temp.new_task(title text, status text, started interval, completed interval)
 RETURNS void LANGUAGE sql AS $$

@@ -31,16 +31,16 @@ COMMENT ON TABLE refresh_tokens IS
 'Guarda el hash SHA-256, nunca el token. Los usados se conservan para detectar si alguien reutiliza uno.';
 CREATE INDEX refresh_tokens_session_id_idx ON refresh_tokens (session_id);
 
-CREATE TABLE login_attempts (
+CREATE TABLE sign_in_attempts (
   attempt_key bytea PRIMARY KEY CHECK (octet_length(attempt_key) = 32),
   failures integer NOT NULL CHECK (failures > 0),
   window_started_at timestamptz NOT NULL
 );
-COMMENT ON COLUMN login_attempts.attempt_key IS
+COMMENT ON COLUMN sign_in_attempts.attempt_key IS
 'HMAC-SHA-256 del correo y la IP. Es un seudónimo: sin la clave del servidor no se puede probar un correo.';
 
 -- migrate:down
-DROP TABLE login_attempts;
+DROP TABLE sign_in_attempts;
 DROP TABLE refresh_tokens;
 DROP TABLE sessions;
 DROP TABLE users;
