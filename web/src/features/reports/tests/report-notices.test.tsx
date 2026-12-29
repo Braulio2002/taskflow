@@ -69,6 +69,7 @@ describe('FR-18 how long that notice is seen', () => {
 
 test.each([
   [700, '12 minutos'],
+  [61, '2 minutos'],
   [60, '1 minuto'],
   [0, '1 minuto'],
 ])('FR-13 after too many reports, with %i seconds to wait it says %s', async (retryAfter, wait) => {

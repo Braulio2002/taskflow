@@ -176,6 +176,37 @@ describe('FR-13 while it is in progress', () => {
   });
 });
 
+describe('FR-13 a second report is announced too', () => {
+  test.each([
+    {
+      what: 'is ready',
+      before: readyReport(),
+      generate: 'Generar otro',
+      next: readyReport(9),
+      text: 'Tu reporte está listo',
+    },
+    {
+      what: 'failed',
+      before: failedReport(),
+      generate: 'Generar otra vez',
+      next: failedReport('REPORT_TIMED_OUT', 9),
+      text: 'No se pudo generar el reporte',
+    },
+  ])('NFR-06 that it $what is said even if the one before ended the same', async ({ before, generate, next, text }) => {
+    const { show } = serveReports(before);
+    const { user } = openReport();
+    await user.click(await findButton(generate));
+    await findTitle('Cómo va');
+
+    show(next);
+    await letPass(1000);
+
+    await waitFor(() => {
+      expect(announced('status')).toBe(text);
+    });
+  });
+});
+
 describe('FR-13 it goes on without the person noticing', () => {
   test('it goes on after visiting another page and coming back', async () => {
     const asked = watchReads(inProgressReport());

@@ -122,6 +122,8 @@ describe('FR-17 a download that fails', () => {
     await waitFor(() => {
       expect(announced('alert')).toBe('Descargando el reporteReintentar');
     });
+    // Lo dice el aviso, y no se oye dos veces.
+    expect(announced('status')).toBe('');
     expect(retry).toHaveAttribute('aria-disabled', 'true');
     expect(retry).toHaveFocus();
     release();
@@ -142,6 +144,25 @@ describe('FR-17 how long a failed download is said', () => {
     await waitFor(() => {
       expect(notice).not.toBeInTheDocument();
     });
+  });
+
+  test.each([
+    [29, 'is still told', 'No se pudo descargar el reporte.Reintentar'],
+    [30, 'is forgotten', ''],
+  ])('that it failed, after %i seconds on another page, %s', async (seconds, _case, notice) => {
+    api.use(http.get(REPORT_FILE, () => HttpResponse.error()));
+    const { user, goTo } = openReport();
+    await user.click(await findButton('Descargar CSV'));
+    await screen.findByText('No se pudo descargar el reporte.');
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await goTo('/');
+    await letPass(seconds * 1000);
+    vi.useRealTimers();
+    await goTo('/report');
+
+    await findButton('Descargar CSV');
+    expect(announced('alert')).toBe(notice);
   });
 });
 
