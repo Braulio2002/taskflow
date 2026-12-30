@@ -97,11 +97,31 @@ jobs:
       - run: npm run check:size
       - run: npm audit --audit-level=high
 
+  # Cada prueba levanta su propia copia del sistema y la borra al terminar.
+  system:
+    name: ${{ matrix.test.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - { name: Outages, script: outages.sh }
+          - { name: Backup and restore, script: backup.sh }
+          - { name: Linux server, script: linux.sh }
+          - { name: Queues on Amazon MQ, script: amazon-mq.sh }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose build
+      - run: bash tests/infrastructure/${{ matrix.test.script }}
+
   # Lo mismo que hará quien evalúa: clonar y ejecutar un comando, en Intel y en ARM.
   clean-start:
     name: Clean start (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -112,8 +132,10 @@ jobs:
           persist-credentials: false
       # Como en un equipo con permisos cerrados (umask 077): el arranque no debe depender de eso.
       - run: chmod -R go-rwx api worker web contracts database infrastructure tests
-      - run: docker compose up --build --detach
+      # El equipo no tiene las imágenes ni la caché: mide lo que esperará quien lo clone.
+      - run: bash tests/infrastructure/first-start.sh
       - run: bash tests/infrastructure/check.sh
+      - run: bash tests/infrastructure/commands.sh
       # Con dos copias de la API y del worker, para que nada dependa de que sea una sola.
       - run: docker compose up --detach --wait --scale api=2 --scale worker=2 api worker web
       - run: bash tests/infrastructure/restart.sh

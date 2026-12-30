@@ -16,6 +16,7 @@ ACTIONLINT=rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d352068
 GITLEAKS=zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 SEMGREP=semgrep/semgrep:1.183.0@sha256:2e45517a85e13a9cca14a2a00df6bb48affd66b8ebfae1b0991cd57578362fb0
 TRIVY=aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+TERRAFORM=hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
 
 LOGS=$(mktemp -d)
 trap 'rm -rf "$LOGS"' EXIT
@@ -83,6 +84,15 @@ infrastructure() {
 
 compose() { docker compose config --quiet; }
 
+# El diseño en AWS: formato y validación, sin credenciales ni estado. Descarga los proveedores que fija
+# .terraform.lock.hcl, y falla si el archivo ya no corresponde a lo que piden los .tf.
+terraform_design() {
+  on_published "$TERRAFORM" 'cd infrastructure/aws && terraform fmt -check -recursive -diff &&
+    terraform init -backend=false -input=false -lockfile=readonly -no-color > /tmp/init.log ||
+    { cat /tmp/init.log; exit 1; }
+    terraform validate -no-color'
+}
+
 # Busca fallas de seguridad en el código. Las reglas se descargan, y no se envía nada del proyecto.
 # La regla excluida es EXC-006: está en docs/exceptions.md.
 code() {
@@ -122,11 +132,29 @@ documents() {
         status=1
       fi
     done < <(referenced_paths "$file")
+    if grep -nE '@@[A-Z0-9_]+@@' "$file"; then
+      printf '%s still has a value to fill in\n' "$file"
+      status=1
+    fi
   done < <(files '*.md')
   return "$status"
 }
 
-checks=(scripts dockerfiles sql_style sql_safety workflows infrastructure compose code secrets documents)
+# La versión que anuncia CHANGELOG.md es la de los tres servicios y la del contrato.
+versions() {
+  local latest file status=0
+  latest=$(sed -n 's/^## \[\([0-9.]*\)\].*/\1/p' CHANGELOG.md | head -n 1)
+  for file in api/package.json web/package.json worker/pyproject.toml contracts/openapi.json; do
+    # La primera "version" de cada archivo es la suya.
+    if ! grep -m 1 -E '"?version"? *[:=]' "$file" | grep -qF "\"$latest\""; then
+      printf '%s is not at version %s\n' "$file" "$latest"
+      status=1
+    fi
+  done
+  return "$status"
+}
+
+checks=(scripts dockerfiles sql_style sql_safety workflows infrastructure terraform_design compose code secrets documents versions)
 pids=()
 for check in "${checks[@]}"; do
   "$check" > "$LOGS/$check" 2>&1 &
