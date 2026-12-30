@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Muestra cada segundo cuántas tareas tienen distintas la API y el worker, y cuántos eventos faltan enviar.
 # Para verlo moverse: apaga la cola con «docker compose stop rabbitmq», cambia unas tareas y vuelve a encenderla.
-# Uso, con el sistema en marcha: bash scripts/demo/watch-copy.sh [segundos]. Sin segundos, hasta que pulses Ctrl+C.
+# Uso, con el sistema en marcha: bash scripts/demo/watch-copy.sh [segundos]. Se detiene con Ctrl+C o a los 10 minutos.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
-SECONDS_TO_WATCH=${1:-86400}
+# Con un límite: si se cierra la ventana sin Ctrl+C, el contenedor no se queda consultando las bases.
+SECONDS_TO_WATCH=${1:-600}
 if [[ ! "$SECONDS_TO_WATCH" =~ ^[0-9]+$ ]]; then
   printf 'Los segundos van con números: bash scripts/demo/watch-copy.sh 60\n' >&2
   exit 2
