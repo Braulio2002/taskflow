@@ -175,6 +175,21 @@ for (const width of [768, 1720]) {
   });
 }
 
+for (const width of [320, 390, 440]) {
+  test(`FR-14 on a phone of ${width} pixels the numbers of a report reach the margin`, async ({ page }) => {
+    await register(page, newPerson());
+    await showReport(page, 'long');
+    await page.setViewportSize({ width, height: 844 });
+    await page.getByRole('link', { name: 'Reporte', exact: true }).click();
+
+    const number = await boxOf(page.getByRole('region', { name: 'Avance' }).getByRole('definition').first());
+    // Sin la barra de desplazamiento, que en algunos navegadores ocupa lugar.
+    const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);
+
+    expect(Math.round(number.right)).toBe(pageWidth - 20);
+  });
+}
+
 for (const { width, height } of [
   { width: 861, height: 700 },
   { width: 1280, height: 585 },

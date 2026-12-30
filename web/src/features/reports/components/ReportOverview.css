@@ -106,13 +106,16 @@
     }
   }
 
+  /* En un teléfono la fila es corta, y los números terminan donde termina todo lo demás. */
+  @media (width <= 480px) {
+    .report-overview__parts {
+      max-width: none;
+    }
+  }
+
   @media (width <= 359px) {
     .report-overview {
       grid-template-columns: 1fr;
-    }
-
-    .report-overview__parts {
-      max-width: none;
     }
   }
 
