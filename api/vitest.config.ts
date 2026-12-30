@@ -6,7 +6,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       // main.ts abre el puerto y atiende las señales: lo prueba tests/infrastructure/restart.sh con el contenedor real.
-      exclude: ['src/**/tests/**', 'src/main.ts'],
+      // Las dos tareas a mano arrancan igual: se prueban con `docker compose run`, con la imagen real.
+      exclude: ['src/**/tests/**', 'src/main.ts', 'src/commands/{command-runtime,demo-data,delete-account}.ts'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

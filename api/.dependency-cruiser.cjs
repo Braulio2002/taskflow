@@ -40,7 +40,7 @@ module.exports = {
       name: 'core-and-shared-ignore-features',
       severity: 'error',
       from: { path: '^src/(core|shared)/' },
-      to: { path: '^src/(features/|[^/]+\\.ts$)' },
+      to: { path: '^src/(features/|commands/|[^/]+\\.ts$)' },
     },
     {
       name: 'shared-ignores-core',
@@ -51,7 +51,7 @@ module.exports = {
     {
       name: 'entry-points-use-the-index',
       severity: 'error',
-      from: { path: '^src/[^/]+\\.ts$' },
+      from: { path: '^src/(commands/)?[^/]+\\.ts$', pathNot: '/tests/' },
       to: { path: '^src/features/', pathNot: '^src/features/[^/]+/index\\.ts$' },
     },
     {

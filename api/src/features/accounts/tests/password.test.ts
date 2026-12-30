@@ -36,16 +36,22 @@ describe('parseNewPassword with a common password', () => {
     'TaskFlow-2026',
     '1qaz2wsx3edc',
     'abcdefabcdef',
+    'Passw0rd2026!',
+    'defg-20260517',
   ])('FR-01 rejects the common password %s', (text) => {
     expect(parseNewPassword(text)).toEqual({ ok: false, code: 'PASSWORD_TOO_COMMON' });
   });
 
-  it.each(['caballo grapa correcto', 'Miraflores#limón9', 'мояпарольдлинная', '7492-0183-5561', 'peru limon azul'])(
-    'FR-01 accepts %s, which is not a known pattern',
-    (text) => {
-      expect(parseNewPassword(text).ok).toBe(true);
-    },
-  );
+  it.each([
+    'caballo grapa correcto',
+    'Miraflores#limón9',
+    'мояпарольдлинная',
+    '7492-0183-5561',
+    'peru limon azul',
+    'def-20260517',
+  ])('FR-01 accepts %s, which is not a known pattern', (text) => {
+    expect(parseNewPassword(text).ok).toBe(true);
+  });
 });
 
 describe('parseNewPassword with any text', () => {

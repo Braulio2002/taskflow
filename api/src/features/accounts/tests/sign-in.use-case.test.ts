@@ -51,7 +51,8 @@ describe('SignIn after too many attempts', () => {
 
     await expect(accounts.signInMarisol()).rejects.toMatchObject({ code: 'TOO_MANY_ATTEMPTS', retryAfterSeconds: 240 });
     expect(accounts.passwordHasher.checks).toBe(MAX_FAILED_ATTEMPTS);
-    expect(accounts.eventNames.at(-1)).toBe('sign-in.blocked');
+    const [registered] = accounts.events;
+    expect(accounts.events.at(-1)).toEqual({ event: 'sign-in.blocked', userId: registered?.userId });
   });
 
   it('FR-03 blocks an email without an account in the same way', async () => {

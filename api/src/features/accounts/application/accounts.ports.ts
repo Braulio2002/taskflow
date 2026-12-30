@@ -1,3 +1,4 @@
+import type { EventRecorder } from '../../../shared/application/event-recorder.ts';
 import type { Parsed } from '../../../shared/domain/parsed.ts';
 import type { UserId } from '../../../shared/domain/user-id.ts';
 import type { Email } from '../domain/email.ts';
@@ -67,4 +68,28 @@ export interface RefreshTokenFactory {
 /** Une el correo y la dirección de quien intenta, sin guardar ninguno de los dos. */
 export interface AttemptKeyFactory {
   create(email: Email, clientAddress: string): Uint8Array;
+}
+
+/** Lo que se borra de una persona. */
+export interface AccountRemoval {
+  /** También los eventos que faltan enviar, porque llevan los títulos de sus tareas. */
+  deleteEvents(): Promise<void>;
+  /** Con la cuenta se van sus sesiones, tareas y reportes. */
+  deleteAccount(): Promise<void>;
+}
+
+export interface AccountDeletionStores {
+  readonly removal: AccountRemoval;
+  readonly events: EventRecorder;
+}
+
+export interface AccountDeletionUnitOfWork {
+  /** Todo o nada, y con la persona bloqueada. Responde `false`, sin hacer nada, si la cuenta no existe. */
+  run(userId: UserId, work: (stores: AccountDeletionStores) => Promise<void>): Promise<boolean>;
+}
+
+/** Los borrados anotados fuera de la base, para repetirlos si se restaura un respaldo anterior a ellos. */
+export interface DeletionJournal {
+  /** Al volver, la anotación ya está en el disco. Anotar dos veces la misma cuenta deja una sola línea. */
+  add(userId: UserId, deletedAt: Date): Promise<void>;
 }

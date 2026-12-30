@@ -2,6 +2,7 @@
 export interface SecurityEvent {
   readonly event:
     | 'account.registered'
+    | 'account.deleted'
     | 'sign-in.succeeded'
     | 'sign-in.failed'
     | 'sign-in.blocked'

@@ -4,7 +4,8 @@
  */
 const COMMON_WORDS = [
   'password',
-  'passw0rd',
+  // Es passw0rd: antes de comparar se quitan los números, y con ellos su cero.
+  'passwrd',
   'contrasena',
   'clave',
   'qwerty',

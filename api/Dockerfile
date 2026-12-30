@@ -24,6 +24,8 @@ WORKDIR /app
 COPY --from=production-packages --chmod=0444 /app/package.json ./
 COPY --from=production-packages /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# Un volumen nuevo copia este dueño: sin él, no se podría anotar un borrado.
+RUN mkdir -m 0750 /deletions && chown 1000:1000 /deletions
 USER 1000:1000
 EXPOSE 3000
 CMD ["node", "--enable-source-maps", "dist/main.js"]
