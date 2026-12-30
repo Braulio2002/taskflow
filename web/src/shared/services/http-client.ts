@@ -7,7 +7,8 @@ const FILE_TIMEOUT_MS = 60_000;
 
 const problemSchema = z.object({
   code: z.string(),
-  correlationId: z.string(),
+  /** Falta cuando rechaza un cortafuegos, que no puede copiarlo. Vale el que se envió. */
+  correlationId: z.optional(z.string()),
   errors: z._default(z.array(z.object({ field: z.string(), code: z.string() })), []),
 });
 

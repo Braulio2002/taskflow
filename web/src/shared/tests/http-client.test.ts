@@ -102,6 +102,29 @@ describe('a failure says what happened', () => {
     expect(error.is('VALIDATION_FAILED')).toBe(true);
     expect(error.isTemporary).toBe(false);
   });
+
+  // El cuerpo de infrastructure/aws/waf.tf: el cortafuegos contesta sin llegar a la API y no puede copiar el código.
+  test('a firewall in the middle rejects too many requests, without an id', async () => {
+    const body = {
+      type: 'urn:taskflow:problem:too-many-requests',
+      title: 'Too many requests in a short time',
+      status: 429,
+      code: 'TOO_MANY_REQUESTS',
+    };
+    let sentId: string | null = null;
+    api.use(
+      http.get('/api/v1/greeting', ({ request }) => {
+        sentId = request.headers.get('x-correlation-id');
+        return HttpResponse.json(body, { status: 429, headers: { 'retry-after': '60' } });
+      }),
+    );
+
+    const error = await failureOf(greet());
+
+    expect(error.is('TOO_MANY_REQUESTS')).toBe(true);
+    expect(error.retryAfterSeconds).toBe(60);
+    expect(error.failure).toHaveProperty('correlationId', sentId);
+  });
 });
 
 describe('an answer that cannot be read says what happened', () => {

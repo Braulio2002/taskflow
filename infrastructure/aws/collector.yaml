@@ -1,0 +1,33 @@
+# Configuración del colector de AWS (ADOT): solo las métricas que usa una alarma. La tasa, los errores y la duración
+# de las peticiones ya las mide el balanceador, así que el histograma por ruta no se envía.
+receivers:
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: taskflow-api
+          scrape_interval: 60s
+          static_configs:
+            - targets: ["127.0.0.1:3000"]
+          # Lo que no se descarta aquí llega igual a CloudWatch como texto, y se cobra por GB, aunque abajo no se declare.
+          metric_relabel_configs:
+            - source_labels: [__name__]
+              regex: taskflow_outbox_oldest_pending_event_seconds|taskflow_recent_reports|taskflow_dead_letters
+              action: keep
+exporters:
+  awsemf:
+    region: ${region}
+    namespace: TaskFlow
+    log_group_name: ${log_group}
+    dimension_rollup_option: NoDimensionRollup
+    metric_declarations:
+      - dimensions: [[]]
+        metric_name_selectors: ["^taskflow_outbox_oldest_pending_event_seconds$"]
+      - dimensions: [["outcome"]]
+        metric_name_selectors: ["^taskflow_recent_reports$"]
+      - dimensions: [["queue"]]
+        metric_name_selectors: ["^taskflow_dead_letters$"]
+service:
+  pipelines:
+    metrics:
+      receivers: [prometheus]
+      exporters: [awsemf]
