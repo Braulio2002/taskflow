@@ -213,6 +213,10 @@ En computadora es una ventana sobre un fondo de cubos. En tabletas y teléfonos,
 
 Al ampliar con Ctrl y +, la web deja de crecer por su cuenta, así que en un monitor grande los primeros pasos casi no se notan. Los textos llegan al doble de su tamaño al 500 % o antes, y las pruebas lo comprueban en 2560 × 1305 y en 3840 × 2025.
 
+### La primera carga
+
+El ingreso, el registro, las tareas y el reporte tienen cada uno su HTML. Los escribe [un complemento de Vite](../web/vite.preload-pages.ts) al construir, y piden de una vez los archivos de su página. Con un solo HTML, el navegador los descubría recién al ejecutar el código principal: en una red lenta, el ingreso tardaba casi un segundo más. La portada entrega el del ingreso, que es donde termina quien llega sin sesión. Las demás direcciones reciben `index.html`, y después de la primera carga navega React Router.
+
 ### Con qué está hecho
 
 | Pieza | Versión | Por qué esa |

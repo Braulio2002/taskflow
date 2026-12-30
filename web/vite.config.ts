@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 import { defineConfig } from 'vitest/config';
+import { preloadPages } from './vite.preload-pages.ts';
 
 // Las horas que se ven dependen de la zona del equipo. Las pruebas usan siempre la misma, también en CI.
 process.env.TZ = 'America/Lima';
@@ -10,6 +11,7 @@ export default defineConfig({
     react(),
     // Los íconos heredan el tamaño y el color del texto. Son adorno: lo que dicen está escrito al lado.
     svgr({ svgrOptions: { icon: true, svgProps: { 'aria-hidden': 'true' } } }),
+    preloadPages(),
   ],
   build: {
     // Un archivo incrustado como `data:` chocaría con la política de contenido, que solo admite archivos propios.

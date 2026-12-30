@@ -3,7 +3,7 @@ FROM node:24.24.0-alpine3.25@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad
 WORKDIR /app
 COPY web/package.json web/package-lock.json web/.npmrc ./
 RUN npm ci --no-audit --no-fund
-COPY web/index.html web/vite.config.ts ./
+COPY web/index.html web/vite.config.ts web/vite.preload-pages.ts ./
 COPY web/public ./public
 COPY web/src ./src
 # Comprimir aquí, una sola vez y al máximo, le ahorra ese trabajo a Nginx en cada visita.

@@ -26,4 +26,5 @@ La primera versión completa.
 - Cuentas y sesiones: registro, ingreso con límite de intentos, renovación y cierre de sesión, en la API y en la web.
 - La web, detrás de Nginx: es la única puerta de entrada, en el puerto 8080.
 - La web se adapta a la pantalla: en computadora es una ventana sobre un fondo de cubos, que cabe entera en una laptop y crece en un monitor grande. En tabletas y teléfonos la ocupa toda, sin descargar el fondo.
+- Cada página pide sus archivos de una vez, para que en un teléfono con red lenta aparezca antes.
 - Base del sistema en Docker Compose: PostgreSQL y RabbitMQ con claves generadas en el primer arranque, un usuario por servicio y las tablas de las dos bases.

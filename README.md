@@ -115,7 +115,7 @@ El 29 y el 30/12/2026, en una PC con Core i5-11400F y 16 GB, Windows 11, y Docke
 | Primer arranque, sin imágenes descargadas | 5 min | **7 min 39 s: no cumple** | `bash tests/infrastructure/first-start.sh` |
 | Memoria de todo el sistema, recién levantado | 2 GB | 300 MB | `bash tests/infrastructure/first-start.sh` |
 | JavaScript comprimido de la primera carga | 150 kB | 145 kB | `npm run build && npm run check:size` dentro de `web/` |
-| Contenido principal a la vista, en un teléfono | 2.5 s | 0.8 s simulado con Lighthouse | Lighthouse 13.9 |
+| Contenido principal a la vista, en un teléfono | 2.5 s | Entre 2.4 y 2.5 s, simulado con Lighthouse | Lighthouse 13.9 |
 | Volver desde un respaldo | 1 hora | Entre 18 y 24 s | `bash tests/infrastructure/backup.sh` |
 
 Algunas cifras necesitan contexto:
@@ -123,7 +123,7 @@ Algunas cifras necesitan contexto:
 - **El primer arranque no llegó a la meta en esta PC.** Se midió en un Docker vacío, y el límite es el disco mecánico: mientras se descomprimían las imágenes, copiar dos archivos pequeños tardó 46 s. CI lo mide en un equipo limpio con cada cambio.
 - **El reporte es lo más ajustado.** Mientras las 50 personas trabajan se piden 60 reportes en dos minutos, desde 11 cuentas. Son más de los 50 que todas juntas podrían pedir con su límite de 30 por hora. Seis personas pidiendo sin pausa llegan a 5.8 s: ese es el techo de un solo worker, unos 1.6 reportes por segundo.
 - **Con la carga, la memoria llega a 650 MB,** sumando el pico de cada contenedor.
-- **En un teléfono lento la web tarda más de lo que dice la simulación.** Con la red y el procesador frenados de verdad, el contenido aparece en 3.2 a 3.6 s. Es el último punto de «Con una semana más».
+- **En un teléfono lento, las tareas aparecen después que el ingreso.** Con la red y el procesador frenados de verdad, el ingreso se ve en 2.3 s y las tareas en 2.9 s, porque además esperan a la API.
 - **La cobertura no dice si las pruebas detectan errores.** Por eso se cambió el código a propósito en las reglas del negocio: las pruebas notaron el 81 % de los cambios en la API y el 96 % en el worker.
 
 ## Límites conocidos
@@ -144,7 +144,6 @@ En este orden:
 3. **Ver todo en un solo lugar:** trazas con OpenTelemetry, tableros en Grafana y avisos de errores. Las métricas ya se publican; falta quien las recoja.
 4. **Correo:** confirmar la cuenta y recuperar la contraseña. También cierra el riesgo de saber quién tiene cuenta.
 5. **Que cada persona elimine su cuenta** desde la web, y una política de privacidad que se acepte al registrarse.
-6. **Una carga más rápida en un teléfono lento:** pedir los archivos de cada página a la vez y no uno tras otro.
 
 ## Comandos
 
