@@ -28,6 +28,7 @@
 
   @media (width <= 860px) {
     .frame {
+      display: flow-root;
       width: 100%;
       height: auto;
       margin: 0;
@@ -37,16 +38,11 @@
       display: flex;
       flex-direction: column;
       height: auto;
-      min-height: 100dvh;
+      min-height: calc(100dvh - var(--band));
+      margin-top: var(--band);
       overflow: visible;
-      border-radius: 0;
-      background: none;
+      border-radius: var(--radius-window) var(--radius-window) 0 0;
       box-shadow: none;
-    }
-
-    /* Un mensaje solo, sin menú ni nada más. */
-    body:has(.window--message) {
-      background: var(--surface);
     }
 
     /* El aviso ocupa su lugar arriba, para no tapar la navegación, y sigue a la vista al desplazarse. */
@@ -57,7 +53,7 @@
     }
 
     .frame__notice:not(:empty) ~ .window {
-      min-height: calc(100dvh - 60px);
+      min-height: calc(100dvh - var(--band) - 60px);
     }
   }
 }

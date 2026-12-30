@@ -35,7 +35,7 @@ body {
   font-size: 0.96875rem;
   line-height: 1.4;
   color: var(--ink);
-  background: var(--sky);
+  background: var(--blue-deep);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -113,13 +113,38 @@ noscript {
   }
 }
 
+/* Los cubos quedan arriba, detrás del encabezado. Es un recorte de la imagen grande, que pesa la séptima parte. */
 @media (width <= 860px) {
   body {
     font-size: 1rem;
+    background-image: url('../assets/blue-waves-phone.avif');
+    background-repeat: no-repeat;
+    background-position: top center;
+    background-size: 860px auto;
   }
 }
 
-/* Solo una computadora tiene los cubos de fondo, y solo ella descarga su imagen. */
+/* Quien entra por una página de acceso ve la hoja blanca en su lugar desde el principio (vite.preload-pages.ts). */
+.opens-access {
+  --band: var(--band-access);
+}
+
+/* Mientras llega el código ya se ve la hoja. Va aparte: si fuera el propio contenedor, al llenarse se movería. */
+@media (width <= 860px) and (scripting: enabled) {
+  body > div:empty {
+    display: flow-root;
+  }
+
+  body > div:empty::before {
+    content: '';
+    display: block;
+    min-height: calc(100dvh - var(--band));
+    margin-top: var(--band);
+    border-radius: var(--radius-window) var(--radius-window) 0 0;
+    background: var(--surface);
+  }
+}
+
 @media (width > 860px) {
   body {
     min-height: var(--screen-height);

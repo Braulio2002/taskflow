@@ -120,13 +120,16 @@
       min-height: 0;
       padding: 0;
       border-radius: 50%;
-      box-shadow:
-        0 0 0 3px var(--surface),
-        0 0 0 4px var(--track);
+      box-shadow: 0 0 0 3px var(--surface);
     }
 
+    /* Dos anillos, azul y blanco: uno de los dos siempre resalta, sea cual sea el cubo que quede detrás. */
     .account__button:focus-visible {
-      outline-offset: 5px;
+      outline-color: var(--surface);
+      outline-offset: 6px;
+      box-shadow:
+        0 0 0 3px var(--surface),
+        0 0 0 6px var(--blue-deep);
     }
 
     .account__initials {

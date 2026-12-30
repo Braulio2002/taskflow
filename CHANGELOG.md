@@ -25,6 +25,6 @@ La primera versión completa.
 - `docker compose run --rm dead-letters`, para ver los mensajes que nadie pudo procesar.
 - Cuentas y sesiones: registro, ingreso con límite de intentos, renovación y cierre de sesión, en la API y en la web.
 - La web, detrás de Nginx: es la única puerta de entrada, en el puerto 8080.
-- La web se adapta a la pantalla: en computadora es una ventana sobre un fondo de cubos, que cabe entera en una laptop y crece en un monitor grande. En tabletas y teléfonos la ocupa toda, sin descargar el fondo.
+- La web se adapta a la pantalla: en computadora es una ventana sobre un fondo de cubos, que cabe entera en una laptop y crece en un monitor grande. En tabletas y teléfonos es una hoja blanca que llega a los bordes, con los cubos arriba en una imagen más liviana.
 - Cada página pide sus archivos de una vez, para que en un teléfono con red lenta aparezca antes.
 - Base del sistema en Docker Compose: PostgreSQL y RabbitMQ con claves generadas en el primer arranque, un usuario por servicio y las tablas de las dos bases.

@@ -97,19 +97,19 @@
   }
 
   @media (width <= 860px) {
-    body:has(.window--access) {
-      background: var(--surface);
+    .window--access {
+      --band: var(--band-access);
     }
 
     .window--access .pane {
       --pane-gutter: 20px;
-      --pane-top: 28px;
+      --pane-top: 26px;
       --pane-bottom: 32px;
     }
 
-    /* En una tableta va al medio, con el ancho que tiene en la ventana. */
+    /* En una tableta va al medio, y no se estira. */
     .window--access .pane__content {
-      max-width: 388px;
+      max-width: 440px;
     }
 
     .access {

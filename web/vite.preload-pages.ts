@@ -1,12 +1,14 @@
 import type { Plugin, Rolldown } from 'vite';
 
-/** Las direcciones que se abren desde fuera, con el archivo de su página. */
+/** Las direcciones que se abren desde fuera, con el archivo de su página y si es de las de acceso. */
 const PAGES = [
-  { name: 'sign-in', source: 'features/accounts/pages/SignInPage.tsx' },
-  { name: 'register', source: 'features/accounts/pages/RegisterPage.tsx' },
-  { name: 'tasks', source: 'features/tasks/pages/TasksPage.tsx' },
-  { name: 'report', source: 'features/reports/pages/ReportPage.tsx' },
+  { name: 'sign-in', source: 'features/accounts/pages/SignInPage.tsx', isAccess: true },
+  { name: 'register', source: 'features/accounts/pages/RegisterPage.tsx', isAccess: true },
+  { name: 'tasks', source: 'features/tasks/pages/TasksPage.tsx', isAccess: false },
+  { name: 'report', source: 'features/reports/pages/ReportPage.tsx', isAccess: false },
 ] as const;
+
+const ROOT = '<div id="root">';
 
 type Bundle = Rolldown.OutputBundle;
 
@@ -44,6 +46,8 @@ function preloadTags(bundle: Bundle, source: string): string {
  * Escribe un HTML por página que pide sus archivos de una vez. Sin esto, el navegador los descubre recién al ejecutar
  * el código principal, y en un teléfono con red lenta esa vuelta de más se nota. Nginx entrega el de cada dirección, y
  * `index.html` para todas las demás.
+ *
+ * Los de acceso llevan además una clase, para que en el celular la hoja blanca espere donde va a quedar.
  */
 export function preloadPages(): Plugin {
   return {
@@ -55,9 +59,14 @@ export function preloadPages(): Plugin {
       const index = bundle['index.html'];
       if (index?.type !== 'asset') throw new Error('The build has no index.html');
       const html = String(index.source);
-      for (const { name, source } of PAGES) {
+      if (!html.includes(ROOT)) throw new Error(`index.html has no ${ROOT}`);
+      for (const { name, source, isAccess } of PAGES) {
         const withPreload = html.replace('</head>', () => `  ${preloadTags(bundle, source)}\n  </head>`);
-        this.emitFile({ type: 'asset', fileName: `${name}.html`, source: withPreload });
+        this.emitFile({
+          type: 'asset',
+          fileName: `${name}.html`,
+          source: isAccess ? withPreload.replace(ROOT, '<div id="root" class="opens-access">') : withPreload,
+        });
       }
     },
   };

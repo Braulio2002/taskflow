@@ -19,6 +19,14 @@
   --shadow: 0.22 0.1 264;
   --radius-window: 26px;
   --radius-control: 12px;
+
+  /*
+   * En el celular, lo que se ve de los cubos sobre la hoja blanca. En el acceso no hay encabezado y se ven más, salvo
+   * que la pantalla sea baja: ahí el lugar es del formulario. Con `svh` no cambia al desplazarse, cuando el navegador
+   * esconde su barra.
+   */
+  --band: 70px;
+  --band-access: clamp(92px, 100svh - 640px, 220px);
   --layer-menu: 1;
   --layer-create-bar: 1;
   --layer-notice: 2;

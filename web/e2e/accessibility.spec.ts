@@ -43,7 +43,7 @@ test.describe('when the API does not answer', () => {
     await page.route('**/api/v1/sessions/current/tokens', async (route) => route.abort());
     await page.reload();
     await expect(page.getByRole('heading', { name: 'No se pudo abrir esta página' })).toBeVisible();
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('.window')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expectAccessible(page);
   });
 });

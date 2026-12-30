@@ -209,7 +209,7 @@ Cada capa puede importar las que están más adentro, nunca al revés, y CI lo c
 
 ### La web en cada pantalla
 
-En computadora es una ventana sobre un fondo de cubos. En tabletas y teléfonos, hasta 860 píxeles de ancho, ocupa toda la pantalla y no descarga esa imagen. En un monitor grande crece sola, hasta 2,1 veces su tamaño, desde Chrome y Edge 140, Safari 26 y Firefox 158. En las versiones anteriores se queda en su tamaño normal.
+En computadora es una ventana sobre un fondo de cubos. En tabletas y teléfonos, hasta 860 píxeles de ancho, es una hoja blanca que llega a los bordes, con los cubos arriba: una franja detrás del encabezado, más alta en el ingreso y el registro. Ahí descarga solo ese recorte, de 27 kB en vez de 199. En un monitor grande crece sola, hasta 2,1 veces su tamaño, desde Chrome y Edge 140, Safari 26 y Firefox 158. En las versiones anteriores se queda en su tamaño normal.
 
 Al ampliar con Ctrl y +, la web deja de crecer por su cuenta, así que en un monitor grande los primeros pasos casi no se notan. Los textos llegan al doble de su tamaño al 500 % o antes, y las pruebas lo comprueban en 2560 × 1305 y en 3840 × 2025.
 
