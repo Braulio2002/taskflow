@@ -14,6 +14,8 @@ export default defineConfig({
   build: {
     // Un archivo incrustado como `data:` chocaría con la política de contenido, que solo admite archivos propios.
     assetsInlineLimit: 0,
+    // La letra, los íconos y las librerías piden que su licencia viaje con ellas. Se lee en /licenses.txt.
+    license: { fileName: 'licenses.txt' },
   },
   server: {
     // En desarrollo la API es la del sistema en Docker: docker compose up --build

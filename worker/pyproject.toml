@@ -1,6 +1,6 @@
 [project]
 name = "taskflow-worker"
-version = "0.1.0"
+version = "1.0.0"
 description = "Servicio B de TaskFlow: mantiene una copia de las tareas y arma los reportes"
 requires-python = ">=3.14,<3.15"
 dependencies = [
@@ -144,7 +144,7 @@ min_confidence = 60
 ignore_names = ["model_config", "schema_version", "format", "pytestmark"]
 ignore_decorators = ["@pytest.fixture*"]
 
-# Se ejecuta en Linux con "uv run --group mutation mutmut run".
+# Lo usa tests/mutation/run.sh.
 [tool.mutmut]
 source_paths = ["src"]
 only_mutate = ["src/taskflow_worker/domain/*", "src/taskflow_worker/application/*"]
