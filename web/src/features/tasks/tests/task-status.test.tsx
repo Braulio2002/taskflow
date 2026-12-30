@@ -80,6 +80,8 @@ describe('FR-08 completing, and going back', () => {
     expect(undo).toHaveAttribute('aria-disabled', 'true');
     expect(undo).toHaveFocus();
     release();
+    // Si no, ese cambio le llegaría a la prueba siguiente.
+    await findGroup(/^En curso 1$/);
   });
 });
 

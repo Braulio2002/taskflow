@@ -195,7 +195,9 @@ describe('FR-07 a task deleted in another place while it is seen', () => {
     });
     await findDetail('Preparar la demo');
     expect(address()).toBe('/tasks');
-    expect(listedTitles()).toEqual(['Preparar la demo']);
+    await waitFor(() => {
+      expect(listedTitles()).toEqual(['Preparar la demo']);
+    });
   });
 });
 
@@ -264,7 +266,11 @@ describe('FR-07 while it loads on a phone', () => {
         return undefined;
       }),
     );
-    const { user } = openTasks(addressOf(2));
+    const { user, queryClient } = openTasks(addressOf(2));
+    // La lista ya llegó, y solo falta la tarea.
+    await waitFor(() => {
+      expect(queryClient.isFetching()).toBe(1);
+    });
 
     await user.click(await screen.findByRole('link', { name: 'Tareas' }));
 

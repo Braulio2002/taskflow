@@ -113,17 +113,17 @@ describe('FR-13 the report before it', () => {
     const { user, goTo } = openReport();
     await findTitle('Cómo se generó');
     const { untilReleased, release } = holdAnswer();
+    const { untilReleased: untilAsked, release: tellAsked } = holdAnswer();
     const read = vi.fn(async () => Promise.resolve(latest(readyReport(9, { changes: { total: 5 } }))));
     read.mockImplementationOnce(async () => {
+      tellAsked();
       await untilReleased;
       return latest(readyReport());
     });
     api.use(http.get(REPORTS, () => read()));
     await goTo('/');
     await goTo('/report');
-    await waitFor(() => {
-      expect(read).toHaveBeenCalled();
-    });
+    await untilAsked;
 
     await user.click(button('Generar otro'));
     await findTitle('Cómo va');
@@ -137,14 +137,13 @@ describe('FR-13 the report before it', () => {
 describe('FR-13 while it is in progress', () => {
   test('it is asked for every second, until it is ready', async () => {
     const asked = watchReads(inProgressReport());
-    openReport();
+    const { untilAnswered } = openReport();
     await findTitle('Cómo va');
     expect(asked).toHaveBeenCalledTimes(1);
 
     await letPass(1000);
-    await waitFor(() => {
-      expect(asked).toHaveBeenCalledTimes(2);
-    });
+    await untilAnswered();
+    expect(asked).toHaveBeenCalledTimes(2);
     asked.mockImplementation(() => latest(readyReport()));
     await letPass(1000);
     await findTitle('Cómo se generó');

@@ -41,13 +41,14 @@ test('FR-06 finds tasks of the three groups, and shows them all', async () => {
 
 test('FR-06 the figures next to the list are still the ones of all the tasks', async () => {
   const { user } = openTasks();
+  await findDetail('Comprar pan');
+
   await searchFor(user, 'factura');
   await waitFor(() => {
-    expect(listedTitles()).toHaveLength(2);
+    expect(listedTitles()).toEqual(['Enviar la factura', 'Pagar la factura de luz']);
   });
 
   const detail = await findDetail('Comprar pan');
-
   expect(detail.getByText('1 de 3 completadas')).toBeVisible();
 });
 
@@ -172,7 +173,7 @@ test('FR-18 without results it says so, and lets start again', async () => {
 });
 
 test('FR-18 a search that fails can be repeated without writing it again', async () => {
-  const { user } = openTasks();
+  const { user, queryClient } = openTasks();
   await findGroup(/^En curso 1$/);
   api.use(
     http.get(TASKS, ({ request }) =>
@@ -182,6 +183,10 @@ test('FR-18 a search that fails can be repeated without writing it again', async
   await searchFor(user, 'factura');
   await screen.findByRole('heading', { name: 'No se pudieron cargar tus tareas' });
   expect(field()).toHaveValue('factura');
+  // Lo dice con la primera que falla. Las demás fallarían después de volver a cargar.
+  await waitFor(() => {
+    expect(queryClient.isFetching()).toBe(0);
+  });
   serveTasks([bread, invoice, paidInvoice]);
 
   await user.click(screen.getByRole('button', { name: 'Volver a cargar' }));

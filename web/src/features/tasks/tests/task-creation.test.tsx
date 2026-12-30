@@ -109,7 +109,7 @@ describe('FR-05 the bar', () => {
     await user.click(title());
     expect(description()).toBeVisible();
 
-    await user.click(screen.getByRole('link', { name: 'Preparar la demo' }));
+    await user.click(await screen.findByRole('link', { name: 'Preparar la demo' }));
 
     expect(screen.queryByRole('textbox', { name: 'Descripción, opcional' })).not.toBeInTheDocument();
   });
@@ -118,7 +118,7 @@ describe('FR-05 the bar', () => {
     const { user } = await openBar();
     await user.type(title(), 'Comprar pan');
 
-    await user.click(screen.getByRole('link', { name: 'Preparar la demo' }));
+    await user.click(await screen.findByRole('link', { name: 'Preparar la demo' }));
 
     expect(title()).toHaveValue('Comprar pan');
     expect(description()).toBeVisible();
@@ -129,7 +129,7 @@ describe('FR-05 the bar', () => {
     const { user } = await openBar();
     await user.type(title(), 'Comprar pan');
 
-    await user.click(screen.getByRole('link', { name: 'Preparar la demo' }));
+    await user.click(await screen.findByRole('link', { name: 'Preparar la demo' }));
     await screen.findByRole('heading', { level: 1, name: 'Preparar la demo' });
     expect(screen.queryByRole('textbox', { name: 'Nueva tarea' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Tareas' }));
