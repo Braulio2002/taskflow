@@ -142,7 +142,7 @@ services:
       postgres: { condition: service_healthy, restart: true }
 
   # Sin container_name, para poder levantar varias copias: docker compose up --scale api=2
-  api:
+  api: &api
     image: taskflow-api
     build:
       context: .
@@ -224,6 +224,41 @@ services:
       rabbitmq: { condition: service_healthy }
     healthcheck: { disable: true }
 
+  # Crea una cuenta nueva con las tareas del diseño y muestra su contraseña: docker compose run --rm demo-data
+  demo-data:
+    <<: *api
+    container_name: ${COMPOSE_PROJECT_NAME}-demo-data
+    profiles: [tasks]
+    pull_policy: never
+    entrypoint: ["node", "--enable-source-maps", "dist/commands/demo-data.js"]
+    restart: "no"
+    # Sin un proceso inicial, Node no atendería a Ctrl+C.
+    init: true
+    # La contraseña sale por la pantalla. Docker no debe guardar una copia en sus registros.
+    logging: { driver: none }
+    group_add: []
+    volumes:
+      - secrets_api:/run/secrets:ro
+    networks: [data]
+    healthcheck: { disable: true }
+
+  # Borra una cuenta a pedido de su dueño: docker compose run --rm delete-account
+  # Con --repeat borra otra vez las anotadas, después de restaurar un respaldo.
+  delete-account:
+    <<: *api
+    container_name: ${COMPOSE_PROJECT_NAME}-delete-account
+    profiles: [tasks]
+    pull_policy: never
+    entrypoint: ["node", "--enable-source-maps", "dist/commands/delete-account.js"]
+    restart: "no"
+    init: true
+    group_add: []
+    volumes:
+      - secrets_api:/run/secrets:ro
+      - deleted_accounts:/deletions
+    networks: [data]
+    healthcheck: { disable: true }
+
   # La única puerta de entrada: entrega la web y pasa a la API lo que llega a /api/.
   web:
     container_name: ${COMPOSE_PROJECT_NAME}-web
@@ -239,8 +274,8 @@ services:
     cpus: 0.5
     ports:
       # Solo desde este equipo. Para atender a otros va detrás de un proxy con HTTPS, que hay que declarar en Nginx
-      # con set_real_ip_from. Sin eso, todas las personas parecen venir de una misma dirección, y comparten los
-      # límites de solicitudes y de intentos.
+      # con set_real_ip_from, como hace infrastructure/linux/docker-compose.server.yml. Sin eso, todas las personas
+      # parecen venir de una misma dirección, y comparten los límites de solicitudes y de intentos.
       - "127.0.0.1:${TASKFLOW_PORT:-8080}:8080"
     tmpfs:
       - /tmp:uid=101,gid=101
@@ -254,6 +289,51 @@ services:
       retries: 3
       start_period: 10s
       start_interval: 1s
+
+  # Guarda las cuentas y las tareas en un archivo cifrado: docker compose run --rm backup
+  backup:
+    container_name: ${COMPOSE_PROJECT_NAME}-backup
+    image: taskflow-tools
+    pull_policy: never
+    profiles: [tasks]
+    <<: *hardened
+    entrypoint: ["/tools/backup.sh"]
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.5
+    environment:
+      # La clave pública de age. No es un secreto: con ella solo se puede cifrar.
+      TASKFLOW_BACKUP_RECIPIENT: ${TASKFLOW_BACKUP_RECIPIENT:-}
+    volumes: &backup_volumes
+      - backups_data:/backups
+      # De las claves de las herramientas, solo la del usuario de la API.
+      - type: volume
+        source: secrets_tools
+        target: /run/secrets/postgres_api
+        read_only: true
+        volume: { subpath: postgres_api }
+    tmpfs: [/tmp]
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Vuelve a un respaldo: docker compose run --rm -T restore <archivo> < clave-privada.txt
+  restore:
+    container_name: ${COMPOSE_PROJECT_NAME}-restore
+    image: taskflow-tools
+    pull_policy: never
+    profiles: [tasks]
+    <<: *hardened
+    entrypoint: ["/tools/restore.sh"]
+    restart: "no"
+    # El archivo se descifra en memoria, en /tmp, antes de tocar la base.
+    mem_limit: 512m
+    cpus: 1.0
+    volumes: *backup_volumes
+    tmpfs: [/tmp]
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
 
 networks:
   # La única que se ve desde el equipo, y solo está la web.
@@ -275,3 +355,6 @@ volumes:
   postgres_data:
   rabbitmq_data:
   reports_data:
+  backups_data:
+  # La lista de cuentas borradas. Va aparte de los datos para que restaurar un respaldo no la pierda.
+  deleted_accounts:

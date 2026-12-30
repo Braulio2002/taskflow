@@ -10,7 +10,8 @@ PGPASSFILE=$(mktemp)
 export PGPASSFILE
 trap 'rm -f "$PGPASSFILE"' EXIT
 
-printf '%s:5432:*:postgres:%s\n' "$HOST" "$(cat "$SECRETS/postgres_admin")" > "$PGPASSFILE"
+# En este archivo, `:` separa y `\` escapa. La clave del administrador la puede elegir una persona.
+printf '%s:5432:*:postgres:%s\n' "$HOST" "$(sed 's/[\\:]/\\&/g' "$SECRETS/postgres_admin")" > "$PGPASSFILE"
 
 fail() {
   printf '{"level":"error","service":"migrations","message":"%s"}\n' "$1" >&2
@@ -27,7 +28,7 @@ prepare_roles() {
     printf '%s\n' "$answer" >&2
     case "$answer" in
       *"password authentication failed"*)
-        fail "PostgreSQL rejected the generated password. If you deleted the secrets_originals volume, start over with: docker compose down -v"
+        fail "PostgreSQL rejected the administrator password. If you changed it, write it again as docs/operations.md explains. If you deleted the secrets_originals volume, docker compose down -v starts over, but it deletes all the data"
         ;;
       *) fail "Could not connect to PostgreSQL. Your data is safe; try again with: docker compose up" ;;
     esac
