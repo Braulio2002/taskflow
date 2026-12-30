@@ -98,7 +98,7 @@ Algunas cifras necesitan contexto:
 - **Los respaldos quedan en el mismo servidor.** Si se pierde el equipo, se pierden con él.
 - **Un token copiado sirve hasta 15 minutos**, aunque se cierre la sesión. Los demás riesgos que se aceptan están en [seguridad](docs/security.md#riesgos-aceptados).
 - **No se probó:** Safari en una Mac real, un lector de pantalla con una persona, el arranque con systemd en un servidor ni nada en AWS. Tampoco hubo una prueba de intrusión externa.
-- **En Windows, con el equipo cargado,** Docker Desktop a veces deja colgada una conexión a `localhost` por varios segundos. Al repetirla, responde.
+- **En la PC de las mediciones, Windows a veces corta o deja colgada una conexión a `localhost`** por varios segundos. También pasa con un servidor sin Docker, y no se encontró la causa. Al repetirla, responde.
 
 ## Con una semana más
 

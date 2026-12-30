@@ -61,7 +61,7 @@ join() {
 }
 
 # note <método> <ruta> [json]: hace la petición e imprime su código en una línea. La repite si nadie contestó (000):
-# con el equipo cargado, Docker Desktop a veces acepta una conexión a localhost y no la lleva a ninguna parte.
+# con el equipo cargado, a veces una conexión a localhost se queda sin respuesta.
 note() {
   local code
   for _ in 1 2 3; do
