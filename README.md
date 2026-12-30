@@ -2,6 +2,41 @@
 
 Una persona lleva sus tareas y pide reportes de cuánto se demora. Son tres servicios: una API en Node, un worker en Python que arma los reportes y una web en React. Si se cae la cola o el worker, se sigue trabajando y no se pierde nada.
 
+<table>
+<tr><th align="left">API</th><td>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/typescript/typescript-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;TypeScript</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/nodejs/nodejs-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Node.js</kbd>
+<kbd><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/fastify/white"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/fastify/fastify-original.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Fastify</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/postgresql/postgresql-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;PostgreSQL</kbd>
+</td></tr>
+<tr><th align="left">Worker</th><td>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/python/python-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Python</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/postgresql/postgresql-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;PostgreSQL</kbd>
+</td></tr>
+<tr><th align="left">Web</th><td>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/react/react-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;React</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/typescript/typescript-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;TypeScript</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/vitejs/vitejs-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Vite</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/nginx/nginx-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Nginx</kbd>
+</td></tr>
+<tr><th align="left">Cola</th><td>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/rabbitmq/rabbitmq-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;RabbitMQ</kbd>
+</td></tr>
+<tr><th align="left">Infraestructura</th><td>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/docker/docker-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Docker</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/linux/linux-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Linux</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/terraform/terraform-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Terraform</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;AWS&nbsp;(diseño)</kbd>
+</td></tr>
+<tr><th align="left">Pruebas y CI</th><td>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/vitest/vitest-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Vitest</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/pytest/pytest-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;pytest</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/playwright/playwright-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;Playwright</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/k6/k6-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;k6</kbd>
+<kbd><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/githubactions/githubactions-original.svg" width="24" height="24" align="absmiddle" alt="">&nbsp;GitHub&nbsp;Actions</kbd>
+</td></tr>
+</table>
+
 ## Cómo ejecutarlo
 
 Necesitas Docker con Compose, unos 4 GB de memoria para Docker y el puerto 8080 libre. No hace falta un archivo `.env` ni instalar nada más.
@@ -142,4 +177,4 @@ El código está en inglés; los comentarios y la documentación, en español. L
 
 ## Licencia
 
-[MIT](LICENSE). La letra es Instrument Sans (SIL Open Font License 1.1) y los íconos son de Phosphor (MIT). El fondo de cubos y la ciudad se dibujaron para este proyecto. Las licencias de todo lo que va en la web están en `/licenses.txt`, con el sistema en marcha.
+[MIT](LICENSE). La letra es Instrument Sans (SIL Open Font License 1.1) y los íconos son de Phosphor (MIT). El fondo de cubos y la ciudad se dibujaron para este proyecto. Los íconos de tecnologías de este README son de [Devicon](https://devicon.dev) (MIT) y [Simple Icons](https://simpleicons.org) (CC0), y cada marca es de su dueño. Las licencias de todo lo que va en la web están en `/licenses.txt`, con el sistema en marcha.
