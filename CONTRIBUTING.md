@@ -93,7 +93,7 @@ function revokeSession(session: Session, now: Date): Session {
 ## Git
 
 - `main` siempre funciona. La base se hizo directo en `main`, porque la escribió una sola persona. Desde que haya un repositorio compartido, cada cambio va en una rama corta: `feat/create-task`, `fix/report-timeout`.
-- [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) en inglés, con el requisito al pie. Un commit hace una sola cosa y pasa los controles por sí solo. El formato y los refactors van aparte.
+- [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) en inglés, con el requisito al pie. Un commit hace una sola cosa, compila y pasa sus pruebas. Los demás controles, como el de los enlaces de los documentos, se exigen al integrar. El formato y los refactors van aparte.
 
 ```text
 feat(api): reject moves the task status does not allow

@@ -142,4 +142,4 @@ El código está en inglés; los comentarios y la documentación, en español. L
 
 ## Licencia
 
-[MIT](LICENSE). La letra es Instrument Sans (SIL Open Font License 1.1) y los íconos son de Phosphor (MIT). Las licencias de todo lo que va en la web están en `/licenses.txt`, con el sistema en marcha.
+[MIT](LICENSE). La letra es Instrument Sans (SIL Open Font License 1.1) y los íconos son de Phosphor (MIT). El fondo de cubos y la ciudad se dibujaron para este proyecto. Las licencias de todo lo que va en la web están en `/licenses.txt`, con el sistema en marcha.
