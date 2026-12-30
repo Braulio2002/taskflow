@@ -131,8 +131,8 @@ expect_error "--domain asks Let's Encrypt for a certificate" "would request a ce
 
 # Desde aquí, como en un servidor en marcha: Nginx atiende, y linux-orders.sh responde por systemctl y por docker.
 # Con su propio rango, para que Docker no le dé el de la red «edge», que se crea después.
-docker network create --subnet 172.30.251.0/24 "$NETWORK" > /dev/null
-gateway=$(docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' "$NETWORK")
+gateway=172.30.251.1
+docker network create --subnet 172.30.251.0/24 --gateway "$gateway" "$NETWORK" > /dev/null
 # Algunos equipos de GitHub ya tienen algo en 127.0.0.2:443 (actions/runner-images#15496), y con eso no se puede abrir
 # el puerto en todas las direcciones. Solo en esta prueba, Nginx atiende en las dos que se usan aquí.
 on_server "sed -i 's/^  listen 443 \(.*\)/  listen 127.0.0.1:443 \1\n  listen $gateway:443 \1/' \
