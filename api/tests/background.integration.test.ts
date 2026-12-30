@@ -73,9 +73,13 @@ describe('the API and the worker', () => {
     const answer = await worker.answer({ ownerId: person.id, type: 'report.generated', data, to: request });
     expect((await contractProblems('worker-to-api'))(answer)).toBeNull();
     await expect.poll(async () => statusOf(reportId), WAIT).toBe('ready');
-    expect(app.logs.lines.filter((line) => line.correlationId === correlationId)).toContainEqual(
-      expect.objectContaining({ message: 'worker answer received', type: 'report.generated', isUseful: true }),
-    );
+    // El registro sale un instante después de guardar el resultado.
+    const written = () => app.logs.lines.filter((line) => line.correlationId === correlationId);
+    await expect
+      .poll(written, WAIT)
+      .toContainEqual(
+        expect.objectContaining({ message: 'worker answer received', type: 'report.generated', isUseful: true }),
+      );
   });
 });
 

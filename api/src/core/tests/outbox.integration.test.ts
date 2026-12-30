@@ -115,7 +115,8 @@ describe('publishing to RabbitMQ', () => {
 
     ({ port } = config);
     await expect.poll(received, WAIT).toEqual([1, 2, 3]);
-    expect(app.logs.text).toContain('publishing events again');
+    // El aviso sale un instante después de que llega el último evento.
+    await expect.poll(() => app.logs.text, WAIT).toContain('publishing events again');
     expect(app.logs.text).not.toContain(config.password);
   });
 });
