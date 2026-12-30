@@ -1,0 +1,10 @@
+{
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.mutation.config.mjs" },
+  "mutate": ["src/features/*/{domain,application}/**/*.ts", "src/shared/{domain,application}/**/*.ts"],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text"],
+  "clearTextReporter": { "logTests": false, "allowColor": false },
+  "thresholds": { "high": 85, "low": 75, "break": 70 },
+  "inPlace": true
+}
