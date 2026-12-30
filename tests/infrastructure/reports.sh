@@ -15,22 +15,6 @@ trap 'rm -rf "$ANSWERS"' EXIT
 # shellcheck source=tests/infrastructure/tasks-requests.sh
 . tests/infrastructure/tasks-requests.sh
 
-# request_report: pide uno, espera a que termine y lo deja como última respuesta. Imprime su identificador.
-request_report() {
-  local id
-  as_person POST /reports '{"timeZone":"America/Lima"}' > /dev/null
-  id=$(field id)
-  for _ in $(seq 70); do
-    as_person GET "/reports/$id" > /dev/null
-    [[ "$(field status)" == in_progress ]] || break
-    sleep 0.5
-  done
-  printf '%s' "$id"
-}
-
-# number <nombre>: el valor de un número del cuerpo de la última respuesta
-number() { grep -oE "\"$1\":[0-9]+" "$ANSWERS/body" | head -n 1 | cut -d ':' -f 2; }
-
 # forget_a_change: deja la copia del worker como si le faltara un evento, e imprime cuántas personas cambió
 forget_a_change() {
   in_tools ". tests/infrastructure/databases.sh &&

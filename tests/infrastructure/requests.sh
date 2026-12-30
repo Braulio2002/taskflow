@@ -34,6 +34,9 @@ header() {
 # field <nombre>: el texto de un campo del cuerpo de la última respuesta
 field() { grep -oE "\"$1\":\"[^\"]*\"" "$ANSWERS/body" | head -n 1 | cut -d '"' -f 4; }
 
+# number <nombre>: el valor de un número del cuerpo de la última respuesta
+number() { grep -oE "\"$1\":[0-9]+" "$ANSWERS/body" | head -n 1 | cut -d ':' -f 2; }
+
 # random_id: un UUID v4
 random_id() {
   printf '%04x%04x-%04x-4%03x-8%03x-%04x%04x%04x' $RANDOM $RANDOM $RANDOM \

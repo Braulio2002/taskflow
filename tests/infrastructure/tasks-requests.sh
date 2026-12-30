@@ -34,6 +34,24 @@ create_task() {
   field id || true
 }
 
+# wait_for_report <identificador>: espera a que salga o falle, y lo deja como última respuesta
+wait_for_report() {
+  for _ in $(seq 70); do
+    as_person GET "/reports/$1" > /dev/null
+    [[ "$(field status)" =~ ^(ready|failed)$ ]] && break
+    sleep 0.5
+  done
+}
+
+# request_report: pide uno, espera a que termine y lo deja como última respuesta. Imprime su identificador.
+request_report() {
+  local id
+  as_person POST /reports '{"timeZone":"America/Lima"}' > /dev/null
+  id=$(field id || true)
+  wait_for_report "$id"
+  printf '%s' "$id"
+}
+
 # copies_match: cuántas tareas de la persona están igual en la API y en el worker, o en qué se diferencian
 copies_match() {
   in_tools "exec sh tests/infrastructure/copies-inside.sh '$OWNER'" 2> "$ANSWERS/copies.log" ||
