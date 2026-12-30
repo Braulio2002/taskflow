@@ -1,0 +1,10 @@
+# Quien opera puede reiniciar TaskFlow y ver su estado, sus registros y si hay respaldos. Nada más, y con su contraseña.
+# Los argumentos van completos: con uno distinto, sudo lo rechaza. Sin paginador, que dejaría abrir una consola.
+Cmnd_Alias TASKFLOW_OPERATION = /usr/bin/systemctl restart taskflow.service, \
+  /usr/bin/systemctl status taskflow.service --no-pager, \
+  /usr/bin/systemctl status taskflow-backup.service taskflow-cleanup.service --no-pager, \
+  /usr/bin/journalctl -u taskflow.service --no-pager, \
+  /usr/local/sbin/taskflow-compose ps, \
+  /usr/local/sbin/taskflow-compose logs --tail 500
+
+%taskflow-operators ALL=(root) TASKFLOW_OPERATION

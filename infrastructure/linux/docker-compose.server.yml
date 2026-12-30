@@ -1,0 +1,25 @@
+# Lo que cambia en un servidor. Se usa junto con docker-compose.yml, mediante taskflow-compose.
+# Delante va el Nginx del equipo, que atiende por HTTPS y pasa todo a la web.
+services:
+  api:
+    environment:
+      # Con https, la cookie de la sesión solo viaja cifrada.
+      TASKFLOW_PUBLIC_URL: ${TASKFLOW_PUBLIC_URL:?set it in /etc/taskflow/server.env}
+  web:
+    volumes:
+      - ./infrastructure/linux/trusted-proxy.conf:/etc/nginx/trusted-proxies/server.conf:ro
+  # Los respaldos quedan en una carpeta del equipo, para copiarlos fuera y para que se limpien los viejos.
+  backup:
+    volumes:
+      - /var/lib/taskflow/backups:/backups
+  restore:
+    volumes:
+      - /var/lib/taskflow/backups:/backups
+
+networks:
+  # Con la red fija, la puerta de enlace es siempre la misma, y es la única dirección en la que confía la web.
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.250.0/24
+          gateway: 172.30.250.1

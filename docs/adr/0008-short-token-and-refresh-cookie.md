@@ -29,7 +29,7 @@ El reto pide JWT. Un JWT no se puede anular: sirve hasta que vence. Si dura much
 - Cerrar sesión impide renovarla, pero un token de acceso copiado antes sirve hasta vencer. Es el costo aceptado, y FR-04 lo dice.
 - Dentro del margen, quien haya copiado la cookie también puede renovar. Se acepta 30 segundos porque sin él dos pestañas cerrarían la sesión de una persona que no hizo nada raro.
 - El límite es por correo **y** dirección, para que nadie pueda bloquear la cuenta de otra persona. A cambio, un ataque repartido entre muchas direcciones no lo frena ningún límite: tiene cinco intentos por cada una. Se acepta, y lo que protege ahí es la contraseña: 12 caracteres como mínimo, una lista de comunes que no se aceptan y el costo de argon2id. El tope de Nginx es para otra cosa: que una sola dirección no pruebe muchos correos ni ocupe el procesador.
-- Detrás de un proxy, todas las personas llegan a Nginx con la dirección del proxy y compartirían los límites. Hay que declararlo con `set_real_ip_from`, y eso se configura junto con HTTPS en la fase 5.
+- Detrás de un proxy, todas las personas llegan a Nginx con la dirección del proxy y compartirían los límites. Por eso se declara con `set_real_ip_from`. Lo hace el instalador del servidor junto con HTTPS ([ADR 0013](0013-linux-server.md)), y confía solo en el proxy propio.
 - La cookie lleva `Secure` cuando `TASKFLOW_PUBLIC_URL` empieza con `https:`. En `localhost` no, porque ahí no hay HTTPS.
 
 **Evidencia:** `api/src/features/accounts/tests`, `web/e2e/access.spec.ts` y `tests/infrastructure/entrance.sh`.

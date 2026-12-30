@@ -42,6 +42,9 @@ expect_equal "a file that no longer exists is not a page" "404" "$(ask /assets/i
 # Una dirección desconocida la resuelve la web, así que aquí responde la página y no la API.
 ask /health/ready > "$ANSWERS/code"
 expect_equal "the health of the API is not published" "text/html" "$(header Content-Type | cut -d ';' -f 1)"
+ask /metrics > "$ANSWERS/code"
+expect_equal "the metrics of the API are not published" "text/html" "$(header Content-Type | cut -d ';' -f 1)"
+expect_equal "nor under the address of the API" "404 ROUTE_NOT_FOUND" "$(ask /api/metrics) $(field code)"
 expect_equal "a redirect does not tell the port of the container" "301 /api/" "$(ask /api) $(header Location)"
 
 id=$(random_id)

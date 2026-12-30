@@ -1,0 +1,8 @@
+# Ajustes de este servidor. prepare-server.sh crea este archivo una vez y después no lo pisa:
+# solo cambia las dos primeras líneas cuando se le pasa --domain.
+TASKFLOW_DOMAIN=
+TASKFLOW_PUBLIC_URL=https://@HOST@
+TASKFLOW_PORT=8080
+# Clave pública de age (age1...). Sin ella no se hacen respaldos. La privada se crea en otro equipo y no se copia aquí.
+TASKFLOW_BACKUP_RECIPIENT=
+TASKFLOW_BACKUP_RETENTION_DAYS=30

@@ -1,0 +1,48 @@
+# Levanta TaskFlow con Docker Compose. Corre como root porque hablar con Docker ya equivale a serlo:
+# por eso todo lo que usa es de root, y nadie más lo puede escribir.
+[Unit]
+Description=TaskFlow (Docker Compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# Si Docker se reinicia, TaskFlow también.
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/taskflow-compose up --detach --build --wait
+# Para actualizar se recarga, no se reinicia: «up» construye antes de tocar los contenedores, y cambia solo los que
+# hacen falta. Al reiniciar, todo estaría apagado mientras construye.
+ExecReload=/usr/local/sbin/taskflow-compose up --detach --build --wait
+ExecStop=/usr/local/sbin/taskflow-compose stop
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=20min
+TimeoutStopSec=2min
+# Docker guarda sus ajustes de construcción en una carpeta propia, no en la de root.
+StateDirectory=taskflow-compose
+Environment=HOME=/var/lib/taskflow-compose DOCKER_CONFIG=/var/lib/taskflow-compose
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
