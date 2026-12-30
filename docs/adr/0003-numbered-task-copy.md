@@ -38,6 +38,7 @@ Dos pestañas no pueden cruzarse, porque la segunda espera en el paso 1 y lee lo
 |---|---|
 | El siguiente | Lo aplica |
 | Uno menor o igual al último | Lo ignora: es un repetido |
+| Uno menor, que es un pedido de reporte, con la copia incompleta | Lo atiende: RabbitMQ lo rechazó y lo adelantaron los que salieron después ([ADR 0002](0002-queue-with-transactional-outbox.md)). Si ya se había contestado, la API reconoce el aviso repetido |
 | Uno mayor | Hay un hueco: marca la copia como incompleta y sigue |
 
 Un tipo de evento que el worker no conoce cuenta como un hueco. Si se borra la cuenta, se borran sus tareas y queda solo la fila de la persona, con su identificador y su último número: sin ese número, un evento repetido volvería a crear sus datos.
@@ -55,8 +56,8 @@ De vuelta no hay numeración. Cada aviso del worker lleva el número del pedido 
 - Si falta un número, el reporte no se genera hasta corregir la copia. Si vuelve a faltar, falla con `COPY_INCOMPLETE`.
 - El pedido de reporte lleva su número, así que incluye todo lo guardado antes de pedirlo.
 - Las escrituras de una misma persona no van en paralelo. Con una persona usando dos pestañas no se nota.
-- El reporte puede ir unos milisegundos detrás de la API. La pantalla dice cuántas tareas cambiaron después (FR-16).
-- Cuando haya respaldos (fase 5), al restaurar uno el contador pasará a la hora actual en milisegundos. Así quedará por encima de lo que el worker ya vio, aunque se restaure dos veces el mismo archivo.
+- La copia va un poco detrás de la API, normalmente menos de un segundo. La pantalla dice cuántas tareas cambiaron después (FR-16).
+- Al restaurar un respaldo, el contador pasa a la hora actual en milisegundos. Así queda por encima de lo que el worker ya vio, aunque se restaure dos veces el mismo archivo.
 - Pedir la copia por HTTP sería más corto. Se descartó porque haría falta otra autenticación entre servicios, el worker dependería de que la API responda y habría que decidir en qué punto de la serie encaja lo recibido.
 
-**Evidencia:** `worker/tests/unit/test_apply_event.py` inventa historias de cambios, las repite y les quita eventos: la copia siempre termina igual, o marcada como incompleta. `worker/tests/integration/test_failures.py` corta la base y la cola en medio del trabajo, y la copia queda como si no hubiera habido cortes. `tests/infrastructure/restart.sh` apaga RabbitMQ y el worker, y al volver compara la copia con las tareas de la API. `api/src/features/tasks/tests/tasks.integration.test.ts` comprueba que la numeración no tiene huecos aunque lleguen peticiones a la vez. `tests/infrastructure/reports.sh` le quita un cambio a la copia y comprueba que se repara antes de calcular. Pendiente: borrar el volumen de la cola, en la fase 4.
+**Evidencia:** `worker/tests/unit/test_apply_event.py` inventa historias de cambios, las repite y les quita eventos: la copia siempre termina igual, o marcada como incompleta. `worker/tests/integration/test_failures.py` corta la base y la cola en medio del trabajo, y la copia queda como si no hubiera habido cortes. `tests/infrastructure/restart.sh` apaga RabbitMQ y el worker, y al volver compara la copia con las tareas de la API. `api/src/features/tasks/tests/tasks.integration.test.ts` comprueba que la numeración no tiene huecos aunque lleguen peticiones a la vez. `tests/infrastructure/reports.sh` le quita un cambio a la copia y comprueba que se repara antes de calcular. `tests/infrastructure/outages.sh` borra el volumen de RabbitMQ con cambios sin entregar, y el siguiente reporte pide la copia completa y sale bien. `tests/infrastructure/backup.sh` restaura un respaldo y comprueba el contador.

@@ -10,11 +10,11 @@ const HEARTBEAT_SECONDS = 10;
 /** Publicar y recibir van por conexiones separadas: si RabbitMQ frena a quien publica, se sigue recibiendo. */
 export async function openConnection(
   { host, port, vhost, user, password }: RabbitMqConfig,
-  purpose: 'publisher' | 'consumer',
+  purpose: 'publisher' | 'consumer' | 'metrics',
 ): Promise<ChannelModel> {
   const connection = await connect(
     { hostname: host, port, vhost, username: user, password, heartbeat: HEARTBEAT_SECONDS },
-    // Cada mensaje espera al anterior, así que juntar paquetes solo agregaría demora.
+    // Después de cada tanda se espera su confirmación: retener el último paquete para juntarlo solo agrega demora.
     { timeout: CONNECT_TIMEOUT_MS, noDelay: true, clientProperties: { connection_name: `taskflow-api ${purpose}` } },
   );
   // Sin quien escuche este evento, Node termina el proceso.

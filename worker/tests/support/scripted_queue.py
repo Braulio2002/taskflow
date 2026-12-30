@@ -15,11 +15,12 @@ class ScriptedQueue:
     def __init__(self) -> None:
         self.answers: list[str] = []
         self.times_opened = 0
+        self.arrives_while_leaving: Json | None = None
         self._queue = Mock()
         self._queue.channel.get_underlay_channel = AsyncMock(return_value=Mock())
         self._queue.channel.set_qos = AsyncMock()
         self._queue.consume = AsyncMock(return_value="consumer")
-        self._queue.cancel = self._noting("cancel")
+        self._queue.cancel = AsyncMock(side_effect=self._cancel)
 
     @asynccontextmanager
     async def subscribe(self) -> AsyncIterator[Subscription]:
@@ -37,6 +38,11 @@ class ScriptedQueue:
     def lose_the_connection(self) -> None:
         on_close = self._queue.channel.close_callbacks.add.call_args.args[0]
         on_close(self._queue.channel, ConnectionResetError())
+
+    async def _cancel(self, *_: object, **__: object) -> None:
+        if self.arrives_while_leaving is not None:
+            await self.deliver(self.arrives_while_leaving)
+        self.answers.append("cancel")
 
     def _noting(self, answer: str) -> AsyncMock:
         return AsyncMock(side_effect=lambda *_, **__: self.answers.append(answer))

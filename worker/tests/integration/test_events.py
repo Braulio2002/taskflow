@@ -129,3 +129,17 @@ async def test_an_impossible_message_lets_the_rest_through(system: System, owner
         await system.reaches(owner_id, 2)
 
     assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, 2, is_complete=False), ["La siguiente"])
+
+
+async def test_fr_12_an_impossible_message_does_not_spoil_the_ones_around_it(system: System, owner_id: UUID) -> None:
+    others = [uuid7() for _ in range(6)]
+    around = [task_event(other, 1, a_task()) for other in others]
+    impossible = task_event(owner_id, 1, a_task(IMPOSSIBLE_TITLE))
+    await system.queues.publish(*around[:3], impossible, *around[3:])
+
+    async with system.worker():
+        await system.has_dead_letters()
+        await system.reaches(others[-1], 1)
+
+    assert [(await system.copy_of(other)).owner for other in others] == [an_owner(other, 1) for other in others]
+    assert await system.queues.take_dead_letter() == (str(impossible["id"]), "delivery_limit", 3)

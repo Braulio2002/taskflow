@@ -69,12 +69,13 @@ export class OutboxQueue {
     }));
   }
 
-  /** Su contenido se borra aquí, porque lleva títulos. Queda el registro de que salió. */
-  async markAsPublished({ outboxId }: PendingEvent, now: Date): Promise<void> {
+  /** Su contenido se borra aquí, porque lleva títulos. Queda el registro de que salieron. */
+  async markAsPublished(events: readonly PendingEvent[], now: Date): Promise<void> {
+    const outboxIds = events.map(({ outboxId }) => outboxId);
     await this.#connection
       .updateTable('outbox_events')
       .set({ published_at: now, payload: null })
-      .where('id', '=', outboxId)
+      .where(sql<boolean>`id = ANY(${outboxIds}::bigint[])`)
       .execute();
   }
 }

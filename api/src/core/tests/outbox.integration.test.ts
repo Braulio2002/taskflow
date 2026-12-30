@@ -125,6 +125,7 @@ describe('OutboxPublisher when no queue receives an event', () => {
     const other = await Person.signUp(app.server);
     const attempts: string[] = [];
     let isBroken = true;
+    for (const title of ['1', '2']) await person.createTask(title);
     startPublisher(async () =>
       Promise.resolve(
         channelThat(async (ownerId) => {
@@ -133,13 +134,16 @@ describe('OutboxPublisher when no queue receives an event', () => {
         }),
       ),
     );
-    for (const title of ['1', '2']) await person.createTask(title);
     await expect.poll(() => attempts, WAIT).toContain(person.id);
     await other.createTask('3');
     await expect.poll(async () => waitingEvents(other.id), WAIT).toBe(0);
-    // Si la otra persona hubiera tenido que esperar el reintento, aquí habría un intento más antes que el suyo.
-    expect(attempts.filter((ownerId) => [person.id, other.id].includes(ownerId))).toEqual([person.id, other.id]);
-    expect(app.logs.text).toContain('no queue receives this event');
+    // Los dos salieron juntos. Si la otra persona hubiera tenido que esperar el reintento, aquí habría más.
+    const ofBoth = attempts.filter((ownerId) => [person.id, other.id].includes(ownerId));
+    expect(ofBoth).toEqual([person.id, person.id, other.id]);
+    const warnings = app.logs.lines.filter(
+      ({ message }) => message === 'no queue receives this event: check the RabbitMQ bindings',
+    );
+    expect(warnings).toHaveLength(1);
 
     isBroken = false;
     await expect.poll(async () => waitingEvents(person.id), WAIT).toBe(0);
@@ -147,28 +151,27 @@ describe('OutboxPublisher when no queue receives an event', () => {
 });
 
 describe('OutboxPublisher when RabbitMQ rejects an event', () => {
-  it('FR-12 an event that RabbitMQ rejects is not lost, and the next one waits for it', async () => {
+  it('FR-12 an event that RabbitMQ rejects is not lost, and the ones it accepted are not sent again', async () => {
     const attempts: number[] = [];
-    let isFull = true;
+    let isRejected = true;
+    for (const title of ['1', '2', '3']) await person.createTask(title);
     startPublisher(async () =>
       Promise.resolve({
         publish: async ({ body }) => {
           const { ownerId, sequence } = JSON.parse(body) as { ownerId: string; sequence: number };
           if (ownerId === person.id) attempts.push(sequence);
-          if (ownerId === person.id && isFull) throw new Error('message nacked');
+          if (ownerId === person.id && sequence === 2 && isRejected) throw new Error('message nacked');
           return Promise.resolve('accepted');
         },
         close: async () => Promise.resolve(),
       }),
     );
-    for (const title of ['1', '2']) await person.createTask(title);
-    await expect.poll(() => attempts, WAIT).toEqual([1, 1]);
-    expect(await waitingEvents(person.id)).toBe(2);
+    await expect.poll(() => attempts, WAIT).toEqual([1, 2, 3, 2]);
+    expect(await waitingEvents(person.id)).toBe(1);
 
-    isFull = false;
+    isRejected = false;
     await expect.poll(async () => waitingEvents(person.id), WAIT).toBe(0);
-    expect(attempts.slice(-2)).toEqual([1, 2]);
-    expect(new Set(attempts.slice(0, -1))).toEqual(new Set([1]));
+    expect(new Set(attempts.slice(3))).toEqual(new Set([2]));
   });
 
   it('FR-12 waits longer each time that RabbitMQ rejects an event, and reports the outage once', async () => {
@@ -211,24 +214,27 @@ describe('OutboxPublisher sending and stopping', () => {
     expect(opened).toEqual(['first', 'second']);
   });
 
-  it('FR-12 stopping finishes the event in hand and leaves the rest for later', async () => {
-    const { promise: isPublishing, resolve: startedPublishing } = Promise.withResolvers<undefined>();
+  it('FR-12 sends a batch without waiting for each answer, and stopping finishes it and takes no other', async () => {
+    const { promise: isSent, resolve: sentBoth } = Promise.withResolvers<undefined>();
     const { promise: confirmation, resolve: confirm } = Promise.withResolvers<'accepted'>();
+    let sent = 0;
     for (const title of ['1', '2']) await person.createTask(title);
     const publisher = startPublisher(async () =>
       Promise.resolve(
         channelThat(async (ownerId) => {
           if (ownerId !== person.id) return 'accepted';
-          startedPublishing(undefined);
+          sent += 1;
+          if (sent === 2) sentBoth(undefined);
           return confirmation;
         }),
       ),
     );
-    await isPublishing;
+    await isSent;
+    await person.createTask('3');
     const stopped = publisher.stop();
     confirm('accepted');
     await stopped;
-    expect(await waitingEvents(person.id)).toBe(1);
+    expect([sent, await waitingEvents(person.id)]).toEqual([2, 1]);
   });
 });
 

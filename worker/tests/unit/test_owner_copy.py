@@ -4,6 +4,7 @@ from uuid import uuid7
 import pytest
 
 from support.events import a_task, an_event, an_owner
+from support.reports import a_request
 from taskflow_worker.domain.event import AccountDeleted, Change, SnapshotPart, TaskDeleted, TaskSaved, UnknownChange
 from taskflow_worker.domain.owner_copy import Outcome, OwnerCopy
 
@@ -63,6 +64,19 @@ def test_a_repeated_number_is_ignored_whatever_it_brings(change: Change) -> None
     copy = a_copy(5)
 
     assert copy.receive(an_event(OWNER, 5, change)) == (Outcome.ALREADY_APPLIED, copy)
+
+
+@pytest.mark.parametrize("sequence", [1, 5])
+def test_a_request_that_later_events_overtook_is_still_waiting(sequence: int) -> None:
+    copy = a_copy(5, is_complete=False)
+
+    assert copy.receive(an_event(OWNER, sequence, a_request())) == (Outcome.LATE_REQUEST, copy)
+
+
+def test_a_request_repeated_over_a_complete_copy_was_already_answered() -> None:
+    copy = a_copy(5)
+
+    assert copy.receive(an_event(OWNER, 5, a_request())) == (Outcome.ALREADY_APPLIED, copy)
 
 
 def a_part(part: int, parts: int) -> SnapshotPart:

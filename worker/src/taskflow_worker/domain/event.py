@@ -54,3 +54,7 @@ class Event:
     owner_id: UUID
     sequence: int
     change: Change
+
+    @property
+    def changes_a_task(self) -> bool:
+        return isinstance(self.change, TaskSaved | TaskDeleted)

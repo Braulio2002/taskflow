@@ -2,12 +2,17 @@ import type { Clock } from '../../shared/application/clock.ts';
 import type { Database } from '../database/database.ts';
 import { failureReason } from '../logging/failure-reason.ts';
 import type { Logger } from '../logging/logger.ts';
-import type { OpenPublisherChannel, OutgoingMessage, PublisherChannel } from '../messaging/rabbitmq-publisher.ts';
+import type {
+  OpenPublisherChannel,
+  OutgoingMessage,
+  PublisherChannel,
+  PublishOutcome,
+} from '../messaging/rabbitmq-publisher.ts';
 import { Backoff, pause } from '../time/backoff.ts';
 import { OutboxQueue, type PendingEvent } from './outbox-queue.ts';
 
-// Preguntar dos veces por segundo cuesta poco: el índice solo tiene lo que falta publicar.
-const POLL_MS = 500;
+// Preguntar cinco veces por segundo cuesta poco: el índice solo tiene lo que falta publicar.
+const POLL_MS = 200;
 const STANDBY_MS = 2000;
 const UNROUTABLE_RETRY_MS = 5000;
 
@@ -26,7 +31,7 @@ function toMessage(event: PendingEvent): OutgoingMessage {
 }
 
 /**
- * Lleva a RabbitMQ los eventos que esperan en la base, de uno en uno y en orden (ADR 0002).
+ * Lleva a RabbitMQ los eventos que esperan en la base, por tandas y en orden (ADR 0002).
  * Corre dentro de cada copia de la API, pero publica solo la que tiene el turno. Si algo falla, los eventos esperan.
  */
 export class OutboxPublisher {
@@ -45,7 +50,7 @@ export class OutboxPublisher {
     this.#running ??= this.#run();
   }
 
-  /** Termina el evento que tiene en la mano y deja el turno. */
+  /** Termina la tanda que tiene en la mano y deja el turno. */
   async stop(): Promise<void> {
     this.#stopping.abort();
     await this.#running;
@@ -96,11 +101,10 @@ export class OutboxPublisher {
     while (!this.#isStopping()) {
       this.#releaseOwners();
       const events = await queue.next([...this.#retryAt.keys()]);
-      for (const event of events) {
-        if (this.#isStopping()) return;
-        if (!this.#retryAt.has(event.ownerId)) await this.#publish(event, queue, channel);
+      if (events.length > 0) {
+        await this.#publish(events, queue, channel);
+        continue;
       }
-      if (events.length > 0) continue;
       this.#noteRecovery();
       await pause(POLL_MS, this.#stopping.signal);
     }
@@ -111,16 +115,38 @@ export class OutboxPublisher {
     for (const [ownerId, retryAt] of this.#retryAt) if (retryAt <= now) this.#retryAt.delete(ownerId);
   }
 
-  async #publish(event: PendingEvent, queue: OutboxQueue, channel: PublisherChannel): Promise<void> {
-    const { clock, logger } = this.#deps;
-    if ((await channel.publish(toMessage(event))) === 'accepted') {
-      await queue.markAsPublished(event, clock.now());
+  /**
+   * Envía toda la tanda sin esperar la confirmación de cada evento. El canal conserva el orden, y RabbitMQ y PostgreSQL
+   * escriben en el disco una vez por tanda. Si falla uno del medio, los siguientes pudieron llegar antes que él: el
+   * worker ve el salto en la numeración y, cuando haga falta un reporte, pide la copia completa (ADR 0003).
+   */
+  async #publish(events: readonly PendingEvent[], queue: OutboxQueue, channel: PublisherChannel): Promise<void> {
+    const sending = events.map((event) => channel.publish(toMessage(event)));
+    const results = await Promise.allSettled(sending);
+    const eventsThatWere = (outcome: PublishOutcome): PendingEvent[] =>
+      events.filter((_, index) => {
+        const result = results[index];
+        return result?.status === 'fulfilled' && result.value === outcome;
+      });
+
+    const accepted = eventsThatWere('accepted');
+    if (accepted.length > 0) {
+      await queue.markAsPublished(accepted, this.#deps.clock.now());
       this.#noteRecovery();
-      return;
     }
-    this.#retryAt.set(event.ownerId, performance.now() + UNROUTABLE_RETRY_MS);
-    const { id: eventId, type, correlationId } = event;
-    logger.error({ eventId, type, correlationId }, 'no queue receives this event: check the RabbitMQ bindings');
+    for (const event of eventsThatWere('unroutable')) this.#holdBack(event);
+    // Si alguno falló, aquí sale su error: se cierra la conexión y se vuelve a empezar con los que quedaron.
+    await Promise.all(sending);
+  }
+
+  #holdBack({ id: eventId, type, ownerId, correlationId }: PendingEvent): void {
+    // Los demás eventos de la misma persona vienen en la misma tanda: con un aviso alcanza.
+    if (this.#retryAt.has(ownerId)) return;
+    this.#retryAt.set(ownerId, performance.now() + UNROUTABLE_RETRY_MS);
+    this.#deps.logger.error(
+      { eventId, type, correlationId },
+      'no queue receives this event: check the RabbitMQ bindings',
+    );
   }
 
   /** Solo después de un avance de verdad: con la cola llena, RabbitMQ deja entrar y rechaza cada evento. */

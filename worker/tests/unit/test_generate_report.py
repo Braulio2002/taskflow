@@ -74,6 +74,17 @@ async def test_a_repeated_request_is_not_answered_again(worker: InMemoryWorker) 
     assert (applied, len(worker.answers.sent), worker.files.times_written) == (Applied(Outcome.ALREADY_APPLIED), 1, 1)
 
 
+async def test_adr_0003_a_request_that_a_later_event_overtook_is_still_answered(worker: InMemoryWorker) -> None:
+    # RabbitMQ rechazó el pedido (3) y aceptó el cambio siguiente (4), que llegó antes.
+    await worker.apply_event(an_event(OWNER, 4, TaskSaved(a_task())))
+
+    applied = await worker.apply_event(request(sequence=3))
+
+    answer = SnapshotRequested(REPORT)
+    assert (applied, worker.answers.answers) == (Applied(Outcome.LATE_REQUEST, answer), [answer])
+    assert worker.store.owners[OWNER] == an_owner(OWNER, 4, is_complete=False)
+
+
 async def test_an_incomplete_copy_asks_for_a_full_one_instead_of_calculating(worker: InMemoryWorker) -> None:
     applied = await worker.apply_event(request(sequence=5))
 

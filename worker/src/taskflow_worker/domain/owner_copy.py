@@ -2,12 +2,13 @@ from dataclasses import dataclass, replace
 from enum import Enum, auto
 from uuid import UUID
 
-from taskflow_worker.domain.event import Event, SnapshotPart, UnknownChange
+from taskflow_worker.domain.event import Event, ReportRequested, SnapshotPart, UnknownChange
 
 
 class Outcome(Enum):
     APPLIED = auto()
     ALREADY_APPLIED = auto()
+    LATE_REQUEST = auto()
     GAP = auto()
     UNKNOWN_CHANGE = auto()
 
@@ -23,7 +24,10 @@ class OwnerCopy:
 
     def receive(self, event: Event) -> tuple[Outcome, OwnerCopy]:
         if event.sequence <= self.last_sequence:
-            return Outcome.ALREADY_APPLIED, self
+            # Si RabbitMQ rechaza un pedido de reporte, los eventos que salieron después llegan antes que él y dejan un
+            # hueco. Alguien espera ese reporte: hay que atenderlo, y con la copia incompleta se pide la completa.
+            is_waited_for = isinstance(event.change, ReportRequested) and not self.is_complete
+            return Outcome.LATE_REQUEST if is_waited_for else Outcome.ALREADY_APPLIED, self
         if isinstance(event.change, UnknownChange):
             return Outcome.UNKNOWN_CHANGE, self._incomplete_at(event.sequence)
         if isinstance(event.change, SnapshotPart) and event.change.part == 1:

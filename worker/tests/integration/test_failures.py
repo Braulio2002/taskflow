@@ -29,7 +29,7 @@ def to_rabbitmq(system: System) -> NetworkLink:
 PROBLEMS: dict[Link, str] = {to_the_database: NO_DATABASE, to_rabbitmq: NO_RABBITMQ}
 
 
-async def test_fr_12_giving_a_message_back_many_times_spends_no_attempt_and_keeps_the_order(
+async def test_fr_12_giving_the_messages_back_many_times_spends_no_attempt_and_keeps_the_order(
     system: System, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(event_consumer, "_HOLD_SECONDS", 0)
@@ -39,7 +39,7 @@ async def test_fr_12_giving_a_message_back_many_times_spends_no_attempt_and_keep
             await system.queues.publish(task_event(owner_id, 2, a_task("B")), task_event(owner_id, 3, a_task("C")))
             await system.is_blocked()
             for _ in range(MORE_THAN_THE_THREE_ATTEMPTS):
-                await system.has_waiting_events(1)
+                await system.has_waiting_events(0)
                 system.database_link.cut()
                 await system.has_waiting_events(2)
                 system.database_link.restore()
@@ -246,7 +246,7 @@ async def test_fr_12_the_copy_ends_up_equal_after_many_cuts(system: System) -> N
         titles = ["A", *(f"Tarea {number:03}" for number in range(2, cuts * per_cut + 2))]
         events = [task_event(owner_id, number, a_task(titles[number - 1])) for number in range(2, len(titles) + 1)]
         for start in range(0, len(events), per_cut):
-            # Cada corte encuentra al worker con un mensaje en la mano y otros nueve en la cola.
+            # Cada corte encuentra al worker con uno a medio guardar y otros nueve detrás.
             async with system.holding(owner_id):
                 await system.queues.publish(*events[start : start + per_cut])
                 await system.is_blocked()

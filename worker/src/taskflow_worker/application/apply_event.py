@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import assert_never
 from uuid import UUID
@@ -38,13 +39,24 @@ class ApplyEvent:
         if isinstance(event.change, ReportRequested):
             await self._register_files(event.owner_id, event.change.report_id)
         async with self._store.transaction() as copy:
-            # El número se mira con la fila ya bloqueada: otro worker puede haber aplicado este mismo evento.
-            owner = await copy.lock_owner(event.owner_id)
-            outcome, updated = owner.receive(event)
-            if outcome is Outcome.ALREADY_APPLIED:
-                return Applied(outcome)
-            report = await self._apply_change(copy, updated, event)
-            await copy.save_owner(updated)
+            return await self._apply(copy, event)
+
+    async def together(self, events: Sequence[Event]) -> list[Applied]:
+        """
+        Todos en una transacción, que espera al disco una sola vez: se guardan todos o ninguno. Es para cambios de
+        tareas. Los demás eventos también escriben archivos o contestan, y eso no se deshace con la transacción.
+        """
+        async with self._store.transaction() as copy:
+            return [await self._apply(copy, event) for event in events]
+
+    async def _apply(self, copy: CopyTransaction, event: Event) -> Applied:
+        # El número se mira con la fila ya bloqueada: otro worker puede haber aplicado este mismo evento.
+        owner = await copy.lock_owner(event.owner_id)
+        outcome, updated = owner.receive(event)
+        if outcome is Outcome.ALREADY_APPLIED:
+            return Applied(outcome)
+        report = await self._apply_change(copy, updated, event)
+        await copy.save_owner(updated)
         return Applied(outcome, report)
 
     async def _register_files(self, owner_id: UUID, report_id: UUID) -> None:

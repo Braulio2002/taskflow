@@ -57,12 +57,14 @@ def lines_of(container: DockerContainer) -> list[dict[str, object]]:
     return [json.loads(line) for line in container.get_logs()[0].decode().splitlines()]
 
 
-async def test_it_finishes_the_message_in_its_hand_before_stopping(system: System, worker: DockerContainer) -> None:
+async def test_it_finishes_the_messages_in_its_hand_before_stopping(system: System, worker: DockerContainer) -> None:
+    in_hand = 20
     await is_healthy(worker)
     owner_id = await system.someone_with_a_task()
     async with system.holding(owner_id):
-        await system.queues.publish(task_event(owner_id, 2, a_task("B")), task_event(owner_id, 3, a_task("C")))
+        await system.queues.publish(*(task_event(owner_id, number, a_task("B")) for number in range(2, in_hand + 3)))
         await system.is_blocked()
+        await system.has_waiting_events(1)
         await asyncio.to_thread(worker.get_wrapped_container().kill, "SIGTERM")
 
         async def is_stopping() -> bool:
@@ -72,7 +74,7 @@ async def test_it_finishes_the_message_in_its_hand_before_stopping(system: Syste
 
     status = await asyncio.to_thread(worker.get_wrapped_container().wait, timeout=10)
     assert (status["StatusCode"], lines_of(worker)[-1]["message"]) == (0, "stopped")
-    assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, 2), ["A", "B"])
+    assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, in_hand + 1), ["A", *["B"] * in_hand])
     await system.has_waiting_events(1)
 
 

@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager, suppress
 from enum import Enum, auto
 from typing import assert_never
@@ -11,6 +11,8 @@ from taskflow_worker.infrastructure.settings import RabbitMqSettings
 
 _EVENTS_QUEUE = "worker.events"
 _REPLY_SECONDS = 5
+# Cada respuesta espera al disco de RabbitMQ. Con varios en la mano, esa espera se reparte entre todos (ADR 0004).
+_MESSAGES_IN_HAND = 20
 
 
 class Verdict(Enum):
@@ -29,13 +31,14 @@ class ConsumerCancelledError(Exception):
 
 class Subscription:
     """
-    Los mensajes de la cola del worker, de uno en uno: el siguiente no llega hasta contestar el anterior. El que llegó
-    se queda en la mano hasta entonces.
+    Los mensajes de la cola del worker, en orden y unos pocos a la vez: los siguientes no llegan hasta contestar los
+    anteriores. Los que llegaron se quedan en la mano hasta entonces.
     """
 
     def __init__(self, queue: AbstractQueue) -> None:
         self._queue = queue
-        self._in_hand: AbstractIncomingMessage | None = None
+        self._waiting: list[AbstractIncomingMessage] = []
+        self._attended: list[tuple[AbstractIncomingMessage, Verdict]] = []
         self._consumer_tag: str | None = None
         self._is_lost = False
         self._why_lost: BaseException | None = None
@@ -46,22 +49,23 @@ class Subscription:
         channel.close_callbacks.add(lambda _, cause: self._lost(cause))
         underlay = await channel.get_underlay_channel()
         underlay.on_consumer_cancel_callbacks.add(lambda _: self._lost(ConsumerCancelledError()))
-        await channel.set_qos(prefetch_count=1, timeout=_REPLY_SECONDS)
+        await channel.set_qos(prefetch_count=_MESSAGES_IN_HAND, timeout=_REPLY_SECONDS)
         self._consumer_tag = await self._queue.consume(self._receive, timeout=_REPLY_SECONDS)
 
-    async def next_message(self, seconds: float) -> AbstractIncomingMessage | None:
-        """
-        El mensaje que tiene en la mano o, si no hay, el que llegue en ese tiempo. Es `None` si no llega ninguno o si
-        `wake_up` corta la espera.
-        """
-        if self._in_hand is None:
+    @property
+    def waiting(self) -> Sequence[AbstractIncomingMessage]:
+        """Los que tiene en la mano sin atender. No cambia si después llegan más."""
+        return tuple(self._waiting)
+
+    async def wait_for_messages(self, seconds: float) -> None:
+        """Si no tiene ninguno sin atender, espera a que llegue. También termina al acabar el tiempo o con `wake_up`."""
+        if not self._waiting and not self._is_lost:
+            self._news.clear()
             with suppress(TimeoutError):
                 async with asyncio.timeout(seconds):
                     await self._news.wait()
-        self._news.clear()
         if self._is_lost:
             raise RabbitMqUnavailableError from self._why_lost
-        return self._in_hand
 
     def wake_up(self) -> None:
         self._news.set()
@@ -72,38 +76,50 @@ class Subscription:
             with rabbitmq_failures():
                 await self._queue.cancel(tag, timeout=_REPLY_SECONDS)
 
-    async def answer(self, message: AbstractIncomingMessage, verdict: Verdict) -> None:
-        # Antes de contestar: con la respuesta puede llegar ya el siguiente.
-        self._in_hand = None
+    def attended(self, count: int, verdict: Verdict) -> None:
+        """Los primeros `count` ya no hay que atenderlos. La respuesta sale con `answer`."""
+        self._attended += [(message, verdict) for message in self._waiting[:count]]
+        self._waiting = self._waiting[count:]
+
+    async def answer(self) -> None:
+        answers, self._attended = self._attended, []
         with rabbitmq_failures():
-            match verdict:
-                case Verdict.DONE:
-                    await message.ack()
-                case Verdict.RETRY:
-                    await message.reject(requeue=True)
-                case Verdict.DISCARD:
-                    await message.reject(requeue=False)
-                case _:
-                    assert_never(verdict)
+            for message, verdict in answers:
+                match verdict:
+                    case Verdict.DONE:
+                        await message.ack()
+                    case Verdict.RETRY:
+                        # Los que le siguen vuelven detrás de él, sin gastar un intento, y llegan otra vez en orden.
+                        followers, self._waiting = self._waiting, []
+                        await message.reject(requeue=True)
+                        await _return_to_the_queue(followers)
+                    case Verdict.DISCARD:
+                        await message.reject(requeue=False)
+                    case _:
+                        assert_never(verdict)
 
     async def give_back(self) -> None:
         """
-        Deja el turno y devuelve el mensaje que tiene en la mano, sin gastarle un intento. Primero se deja de recibir:
-        si no, RabbitMQ lo entrega otra vez por este mismo canal, y al cerrarlo con el mensaje en la mano sí lo gasta.
-        A cambio, el worker que toma el turno puede recibir el siguiente antes que este.
+        Deja el turno y devuelve los mensajes que tiene en la mano, sin gastarles un intento. Primero se deja de
+        recibir: si no, RabbitMQ los entrega otra vez por este mismo canal, y al cerrarlo con ellos en la mano sí lo
+        gastan. A cambio, el worker que toma el turno puede recibir los siguientes antes que estos.
         """
         await self.stop_receiving()
-        if self._in_hand is not None:
-            with rabbitmq_failures():
-                await self._in_hand.nack(requeue=True)
+        with rabbitmq_failures():
+            await _return_to_the_queue(self._waiting)
 
     async def _receive(self, message: AbstractIncomingMessage) -> None:
-        self._in_hand = message
+        self._waiting.append(message)
         self._news.set()
 
     def _lost(self, cause: BaseException | None) -> None:
         self._is_lost, self._why_lost = True, cause
         self._news.set()
+
+
+async def _return_to_the_queue(messages: Sequence[AbstractIncomingMessage]) -> None:
+    for message in messages:
+        await message.nack(requeue=True)
 
 
 @asynccontextmanager

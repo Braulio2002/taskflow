@@ -13,10 +13,13 @@ export interface OutgoingMessage {
 }
 
 /** `unroutable`: RabbitMQ lo recibió, pero ninguna cola lo quiere. */
-type PublishOutcome = 'accepted' | 'unroutable';
+export type PublishOutcome = 'accepted' | 'unroutable';
 
 export interface PublisherChannel {
-  /** Falla si RabbitMQ no lo acepta o no contesta a tiempo. Entonces puede haber llegado o no: hay que repetirlo. */
+  /**
+   * Falla si RabbitMQ no lo acepta o no contesta a tiempo. Entonces puede haber llegado o no: hay que repetirlo.
+   * Se puede enviar otro sin esperar la respuesta de este: salen en el orden en que se piden.
+   */
   publish(message: OutgoingMessage): Promise<PublishOutcome>;
   close(): Promise<void>;
 }

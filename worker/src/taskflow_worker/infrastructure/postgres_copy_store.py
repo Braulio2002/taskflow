@@ -20,7 +20,7 @@ _CONTENT_REJECTED = ("22", "23")
 
 
 class PostgresCopyStore:
-    """Una sola conexión y sin pool, porque hay un mensaje a la vez. Se abre al primer uso y cada vez que se pierde."""
+    """Una sola conexión y sin pool: los mensajes van en orden. Se abre al primer uso y cada vez que se pierde."""
 
     def __init__(self, settings: DatabaseSettings) -> None:
         self._settings = settings
@@ -152,6 +152,9 @@ class PostgresCopyTransaction:
         await self._connection.execute("DELETE FROM task_copies WHERE owner_id = $1", owner_id)
 
     async def save_report(self, report_id: UUID, owner_id: UUID, created_at: datetime) -> None:
+        # Va en su propia transacción y no espera al disco: el siguiente COMMIT lo guarda con lo suyo. Si PostgreSQL se
+        # cae antes, el pedido vuelve de la cola y se anota otra vez.
+        await self._connection.execute("SET LOCAL synchronous_commit = off")
         await self._connection.execute(
             """
             INSERT INTO report_files (report_id, owner_id, created_at) VALUES ($1, $2, $3)

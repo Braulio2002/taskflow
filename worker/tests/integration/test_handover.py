@@ -5,7 +5,7 @@ import pytest
 from support.events import a_task, an_owner, task_event
 from support.logs import NO_DATABASE, is_reported
 from support.system import Copy, System
-from taskflow_worker.infrastructure import event_consumer
+from taskflow_worker.infrastructure import event_consumer, subscription
 
 
 async def test_a_worker_that_waits_its_turn_counts_as_healthy(system: System) -> None:
@@ -13,23 +13,28 @@ async def test_a_worker_that_waits_its_turn_counts_as_healthy(system: System) ->
         await asyncio.gather(active.starts_consuming(), waiting.starts_consuming())
 
 
-async def test_fr_12_the_other_worker_goes_on_in_order_when_the_first_one_stops(system: System) -> None:
+async def test_fr_12_the_other_worker_goes_on_in_order_when_the_first_one_stops(
+    system: System, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(subscription, "_MESSAGES_IN_HAND", 2)
     async with system.worker("first") as first:
         await first.starts_consuming()
         async with system.worker("second") as second:
             owner_id = await system.someone_with_a_task()
             await second.starts_consuming()
             async with system.holding(owner_id):
-                await system.queues.publish(task_event(owner_id, 2, a_task("B")), task_event(owner_id, 3, a_task("C")))
+                await system.queues.publish(
+                    *(task_event(owner_id, number, a_task(title)) for number, title in enumerate("BCD", start=2))
+                )
                 await system.is_blocked()
                 # El otro worker está libre, pero no se adelanta con el que sigue.
                 await second.starts_consuming()
                 await system.has_waiting_events(1)
                 first.consumer.stop()
             await first.stop()
-            await system.reaches(owner_id, 3)
+            await system.reaches(owner_id, 4)
 
-    assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, 3), ["A", "B", "C"])
+    assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, 4), ["A", "B", "C", "D"])
 
 
 async def test_fr_12_a_worker_that_loses_its_database_for_a_moment_keeps_its_turn(

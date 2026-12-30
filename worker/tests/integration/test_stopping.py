@@ -9,7 +9,7 @@ from support.events import a_task, an_owner, task_event
 from support.logs import NO_DATABASE, is_reported
 from support.system import Copy, System
 from taskflow_worker import __main__ as worker
-from taskflow_worker.infrastructure import backoff
+from taskflow_worker.infrastructure import backoff, subscription
 
 pytestmark = pytest.mark.usefixtures("signals_as_they_were")
 
@@ -25,18 +25,24 @@ async def running(system: System) -> AsyncIterator[asyncio.Task[None]]:
         await asyncio.wait({task})
 
 
-async def test_sigterm_finishes_the_message_in_hand_and_takes_no_other(system: System) -> None:
+async def test_sigterm_finishes_the_messages_in_hand_and_takes_no_other(
+    system: System, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(subscription, "_MESSAGES_IN_HAND", 2)
     async with running(system) as task:
         owner_id = await system.someone_with_a_task()
         async with system.holding(owner_id):
-            await system.queues.publish(task_event(owner_id, 2, a_task("B")), task_event(owner_id, 3, a_task("C")))
+            await system.queues.publish(
+                *(task_event(owner_id, number, a_task(title)) for number, title in enumerate("BCD", start=2))
+            )
             await system.is_blocked()
+            await system.has_waiting_events(1)
             signal.raise_signal(signal.SIGTERM)
             await asyncio.sleep(0)
         async with asyncio.timeout(5):
             await task
 
-    assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, 2), ["A", "B"])
+    assert await system.copy_of(owner_id) == Copy(an_owner(owner_id, 3), ["A", "B", "C"])
     await system.has_waiting_events(1)
     assert await system.queues.spent_attempts() == 0
 
