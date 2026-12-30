@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test as base, expect, type Page } from '@playwright/test';
+import { reopenWhenStalled } from './stalled-pages.ts';
 
 export interface Person {
   readonly name: string;
@@ -16,9 +17,26 @@ interface Fixtures {
   readonly expectedError: RegExp | undefined;
   /** Falla la prueba si la página dejó un error en la consola, incluida una violación de la política de contenido. */
   readonly cleanConsole: undefined;
+  /** La página de otra persona, en un navegador que no comparte la sesión. */
+  readonly anotherPage: Page;
 }
 
 export const test = base.extend<Fixtures>({
+  context: async ({ context, browserName }, provide, testInfo) => {
+    if (browserName === 'webkit') {
+      context.on('page', (page) => {
+        reopenWhenStalled(page, testInfo);
+      });
+    }
+    await provide(context);
+  },
+  anotherPage: async ({ browser, browserName }, provide, testInfo) => {
+    const anotherContext = await browser.newContext();
+    const page = await anotherContext.newPage();
+    if (browserName === 'webkit') reopenWhenStalled(page, testInfo);
+    await provide(page);
+    await anotherContext.close();
+  },
   expectedError: [undefined, { option: true }],
   cleanConsole: [
     async ({ context, expectedError }, use) => {

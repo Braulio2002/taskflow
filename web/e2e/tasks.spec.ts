@@ -139,19 +139,16 @@ test('FR-10 a task is deleted only after confirming it', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Enviar la factura' })).toBeHidden();
 });
 
-test("FR-11 the address of another person's task opens nothing", async ({ page, browser }) => {
+test("FR-11 the address of another person's task opens nothing", async ({ page, anotherPage }) => {
   await registerWithTasks(page, [{ title: 'Preparar la demo' }]);
   await page.getByRole('link', { name: 'Preparar la demo' }).click();
   await expect(page).toHaveURL(/\/tasks\/[0-9a-f-]{36}$/);
   const { pathname } = new URL(page.url());
 
-  const anotherBrowser = await browser.newContext();
-  const anotherPage = await anotherBrowser.newPage();
   await register(anotherPage, newPerson());
   await anotherPage.goto(pathname);
 
   await expect(anotherPage.getByRole('heading', { name: 'Esta página no existe' })).toBeVisible();
-  await anotherBrowser.close();
 });
 
 test('FR-04 a permission that expires while working is renewed without anyone noticing', async ({ page }) => {
