@@ -51,7 +51,7 @@ Abre <http://localhost:8080> y crea una cuenta. Si prefieres una con tareas ya c
 docker compose run --rm demo-data
 ```
 
-Las claves se generan al azar en el primer arranque y quedan en volúmenes de Docker, cada servicio con las suyas. Probado con Docker 29.6 y Compose 5.1. La primera vez descarga y construye todo, y tarda varios minutos: 7 min 39 s en la PC de las mediciones, con un disco mecánico. Después levanta en menos de un minuto.
+Las claves se generan al azar en el primer arranque y quedan en volúmenes de Docker, cada servicio con las suyas. Probado con Docker 29.6 y Compose 5.1. La primera vez descarga y construye todo: menos de un minuto en los equipos limpios de CI, y 7 min 39 s en la PC de las mediciones, con un disco mecánico. Después levanta en menos de un minuto.
 
 Para apagarlo y conservar los datos, `docker compose down`. Para borrarlo todo, `docker compose --profile tasks down -v`.
 
@@ -112,7 +112,7 @@ El 29 y el 30/12/2026, en una PC con Core i5-11400F y 16 GB, Windows 11, y Docke
 | Crear o cambiar una tarea, con la misma carga (p95) | 300 ms | 161 ms | `bash tests/load/run.sh` |
 | Un reporte, desde que se pide hasta que se ve (p95) | 5 s | 3.9 s | `bash tests/load/run.sh` |
 | Igualar la copia después de 60 s sin cola | 30 s | 10 s | `bash tests/infrastructure/outages.sh` |
-| Primer arranque, sin imágenes descargadas | 5 min | **7 min 39 s: no cumple** | `bash tests/infrastructure/first-start.sh` |
+| Primer arranque, sin imágenes descargadas | 5 min | Entre 37 y 47 s en los equipos limpios de CI. **En esta PC, 7 min 39 s: no cumple** | `bash tests/infrastructure/first-start.sh` |
 | Memoria de todo el sistema, recién levantado | 2 GB | 300 MB | `bash tests/infrastructure/first-start.sh` |
 | JavaScript comprimido de la primera carga | 150 kB | 145 kB | `npm run build && npm run check:size` dentro de `web/` |
 | Contenido principal a la vista, en un teléfono | 2.5 s | Entre 2.4 y 2.5 s, simulado con Lighthouse | Lighthouse 13.9 |
@@ -120,10 +120,10 @@ El 29 y el 30/12/2026, en una PC con Core i5-11400F y 16 GB, Windows 11, y Docke
 
 Algunas cifras necesitan contexto:
 
-- **El primer arranque no llegó a la meta en esta PC.** Se midió en un Docker vacío, y el límite es el disco mecánico: mientras se descomprimían las imágenes, copiar dos archivos pequeños tardó 46 s. CI lo mide en un equipo limpio con cada cambio.
+- **El primer arranque depende del disco y de la red.** CI lo mide con cada cambio en equipos de GitHub sin nada descargado, Intel y ARM: siete arranques, todos en menos de 50 s. En esta PC no llegó a la meta, con un Docker vacío, y el límite es el disco mecánico: mientras se descomprimían las imágenes, copiar dos archivos pequeños tardó 46 s.
 - **El reporte es lo más ajustado.** Mientras las 50 personas trabajan se piden 60 reportes en dos minutos, desde 11 cuentas. Son más de los 50 que todas juntas podrían pedir con su límite de 30 por hora. Seis personas pidiendo sin pausa llegan a 5.8 s: ese es el techo de un solo worker, unos 1.6 reportes por segundo.
 - **Con la carga, la memoria llega a 650 MB,** sumando el pico de cada contenedor.
-- **En un teléfono lento, las tareas aparecen después que el ingreso.** Con la red y el procesador frenados de verdad, el ingreso se ve en 2.3 s y las tareas en 2.9 s, porque además esperan a la API.
+- **En un teléfono lento, las tareas aparecen después que el ingreso.** Con la red y el procesador frenados de verdad, el ingreso se ve en 2.3 s y las tareas en 2.8 s, porque además esperan a la API.
 - **La cobertura no dice si las pruebas detectan errores.** Por eso se cambió el código a propósito en las reglas del negocio: las pruebas notaron el 81 % de los cambios en la API y el 96 % en el worker.
 
 ## Límites conocidos
