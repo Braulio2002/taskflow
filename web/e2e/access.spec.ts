@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, newPerson, register, signIn, test } from './support/test.ts';
 
 test('FR-01 FR-02 FR-04 a person creates an account, leaves and comes back', async ({ page }) => {
@@ -92,18 +93,30 @@ test('FR-04 the back button leaves TaskFlow instead of bouncing', async ({ page 
 });
 
 // Cada navegador dice a su manera que no pudo traer un archivo.
-const MISSING_FILE = /imported module|importing a module|module script|Failed to load resource/i;
+const MISSING_FILE = /imported module|importing a module|loading module|module script|Failed to load resource/i;
+
+/** Abre la página con el código de una versión anterior, que pide un archivo que el servidor ya no tiene. */
+async function openWithOldCode(page: Page, address: string): Promise<void> {
+  const code = '**/assets/index-*.js';
+  await page.route(code, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll(/RegisterPage-[\w-]+\.js/g, 'RegisterPage-old.js');
+    await route.fulfill({ body, contentType: 'text/javascript', headers: { 'cache-control': 'no-store' } });
+  });
+  await page.goto(address);
+  // El 404 lo da el servidor. Si lo simula Playwright, en Firefox se pierde a veces la recarga que sigue.
+  await page.unroute(code);
+}
 
 test.describe('after publishing a new version', () => {
   test.use({ expectedError: MISSING_FILE });
 
   test('FR-18 a page whose file is gone opens by itself, and the back button still works', async ({ page }) => {
-    await page.goto('/sign-in');
-    const link = page.getByRole('link', { name: 'Crear una cuenta' });
-    await expect(link).toBeVisible();
-    await page.route('**/RegisterPage*', async (route) => route.fulfill({ status: 404 }), { times: 1 });
+    await openWithOldCode(page, '/sign-in');
+    const oldFile = page.waitForResponse('**/RegisterPage-old.js');
 
-    await link.click();
+    await page.getByRole('link', { name: 'Crear una cuenta' }).click();
+    expect((await oldFile).status()).toBe(404);
 
     await expect(page.getByRole('heading', { name: 'Crea tu cuenta' })).toBeVisible();
     await expect(page).toHaveURL('/register');
