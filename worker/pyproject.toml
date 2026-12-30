@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Servicio B de TaskFlow: mantiene una copia de las tareas y arma los reportes"
 requires-python = ">=3.14,<3.15"
 dependencies = [
-  "aio-pika==10.2.6",
+  "aio-pika==10.2.7",
   "asyncpg==0.32.0",
   "pydantic==2.14.4",
   "tzdata==2026.6",
@@ -14,7 +14,7 @@ dependencies = [
 dev = [
   "asyncpg-stubs==0.32.0",
   "deptry==0.25.1",
-  "hypothesis==6.174.1",
+  "hypothesis==6.177.0",
   "import-linter==2.17",
   "jsonschema==4.26.0",
   "mypy==2.4.1",
@@ -31,7 +31,7 @@ dev = [
 mutation = ["mutmut==3.10.0"]
 
 [build-system]
-requires = ["uv_build==0.13.15"]
+requires = ["uv_build==0.13.16"]
 build-backend = "uv_build"
 
 [tool.uv]
