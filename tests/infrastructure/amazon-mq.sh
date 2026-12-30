@@ -40,9 +40,10 @@ until "${as_rabbitmq[@]}" rabbitmq-diagnostics --quiet check_port_listener 15672
   waited=$((waited + 2))
 done
 
-# run_python <programa>: dentro de la red del broker, sin publicar ningún puerto
+# run_python <programa>: dentro de la red del broker, sin publicar ningún puerto. Con --quiet, la descarga de la imagen
+# no se mezcla con lo que responde el programa.
 run_python() {
-  docker run --rm --network "container:$broker" --env BROKER_URL --env DEFINITIONS --env ADMIN_USER \
+  docker run --quiet --rm --network "container:$broker" --env BROKER_URL --env DEFINITIONS --env ADMIN_USER \
     --env ADMIN_PASSWORD --env API_PASSWORD --env WORKER_PASSWORD --env OPERATOR_PASSWORD "$PYTHON" python -c "$1" 2>&1
 }
 

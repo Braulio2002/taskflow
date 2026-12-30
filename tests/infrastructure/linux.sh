@@ -29,6 +29,11 @@ trap 'set +e; remove_everything' EXIT
 # on_server <orden>: la ejecuta como root en el Ubuntu de la prueba
 on_server() { docker exec "$SERVER" bash -euo pipefail -c "$1" 2>&1; }
 prepare() { on_server "bash /root/taskflow/infrastructure/linux/prepare-server.sh $*"; }
+# must_prepare: prepara el servidor sin decir nada, salvo que falle
+must_prepare() {
+  local output
+  output=$(prepare) || { printf '%s\n' "$output"; return 1; }
+}
 # allowed <orden...>: dice si terminó bien
 allowed() { if "$@" > /dev/null 2>&1; then echo yes; else echo no; fi; }
 last_line_of() { grep -E 'changes (made|would be made)' <<< "$1"; }
@@ -125,6 +130,14 @@ expect_error "--domain asks Let's Encrypt for a certificate" "would request a ce
   "$(prepare --dry-run --domain taskflow.example.com)"
 
 # Desde aquí, como en un servidor en marcha: Nginx atiende, y linux-orders.sh responde por systemctl y por docker.
+# Con su propio rango, para que Docker no le dé el de la red «edge», que se crea después.
+docker network create --subnet 172.30.251.0/24 "$NETWORK" > /dev/null
+gateway=$(docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' "$NETWORK")
+# Algunos equipos de GitHub ya tienen algo en 127.0.0.2:443 (actions/runner-images#15496), y con eso no se puede abrir
+# el puerto en todas las direcciones. Solo en esta prueba, Nginx atiende en las dos que se usan aquí.
+on_server "sed -i 's/^  listen 443 \(.*\)/  listen 127.0.0.1:443 \1\n  listen $gateway:443 \1/' \
+  /root/taskflow/infrastructure/linux/files/nginx-site.conf"
+must_prepare
 on_server 'nginx && mkdir -p /run/systemd/system'
 docker exec --interactive "$SERVER" sh -c 'cat > /usr/local/bin/systemctl && chmod 755 /usr/local/bin/systemctl &&
   cp /usr/local/bin/systemctl /usr/local/bin/docker' < tests/infrastructure/linux-orders.sh
@@ -187,7 +200,7 @@ on_server 'rm /usr/local/bin/hostname'
 on_server 'sed -i "s/^TASKFLOW_DOMAIN=.*/TASKFLOW_DOMAIN=taskflow.example.com/" /etc/taskflow/server.env'
 expect_error "a domain without its certificate keeps the warning" "the certificate is self-signed" "$(prepare)"
 on_server 'sed -i "s/^TASKFLOW_DOMAIN=.*/TASKFLOW_DOMAIN=/" /etc/taskflow/server.env'
-prepare > /dev/null
+must_prepare
 
 # Un certificado que vence mañana, y que Nginx ya tiene cargado.
 on_server 'cd /etc/taskflow/tls && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
@@ -205,8 +218,6 @@ expect_equal "and it serves the new one" "$renewed" "$served"
 "${STACK[@]}" build --quiet web > /dev/null
 "${STACK[@]}" up --detach --wait web > /dev/null 2>&1
 
-docker network create "$NETWORK" > /dev/null
-gateway=$(docker network inspect --format '{{(index .IPAM.Config 0).Gateway}}' "$NETWORK")
 host=$(on_server 'hostname -f')
 for client in "${CLIENTS[@]}"; do
   docker run --detach --name "$client" --network "$NETWORK" "$ALPINE" sleep infinity > /dev/null
