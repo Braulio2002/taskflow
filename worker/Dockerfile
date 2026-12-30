@@ -1,7 +1,7 @@
 # Se construye desde la raíz del repositorio: docker compose build worker
-FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
-FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193 AS build
+FROM python:3.15.2-alpine3.25@sha256:1142f8d998f17781f98d18136dfa8f0793e30694ef1d495f3b64490b0efc570c AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 WORKDIR /app
@@ -11,7 +11,7 @@ COPY worker/src ./src
 # Instalado como un paquete más: la imagen final solo necesita copiar el entorno.
 RUN uv sync --locked --no-dev --no-editable
 
-FROM python:3.14.11-alpine3.25@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
+FROM python:3.15.2-alpine3.25@sha256:1142f8d998f17781f98d18136dfa8f0793e30694ef1d495f3b64490b0efc570c
 # Para ejecutar el worker sobra todo lo que instala paquetes, y es lo que más vulnerabilidades junta.
 # La librería estándar llega sin compilar: con el disco de solo lectura, cada arranque y cada chequeo de salud la
 # compilarían de nuevo.

@@ -1,5 +1,5 @@
 # Se construye desde la raíz del repositorio: docker compose build api
-FROM node:24.24.0-alpine3.25@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS packages
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS packages
 WORKDIR /app
 COPY api/package.json api/package-lock.json api/.npmrc ./
 
@@ -12,7 +12,7 @@ COPY api/tsconfig.json api/tsconfig.build.json ./
 COPY api/src ./src
 RUN npm run build
 
-FROM node:24.24.0-alpine3.25@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+FROM node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3
 # Para ejecutar la API sobra todo lo que instala paquetes, y es lo que más vulnerabilidades junta.
 # hadolint ignore=DL3017
 RUN apk upgrade --no-cache \
