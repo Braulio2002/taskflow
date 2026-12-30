@@ -1,6 +1,6 @@
 {
   "name": "taskflow-api",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "API principal de TaskFlow: cuentas, sesiones, tareas y pedidos de reporte",
   "type": "module",
@@ -24,6 +24,7 @@
     "@fastify/rate-limit": "11.3.0",
     "@fastify/swagger": "9.10.0",
     "@node-rs/argon2": "2.2.2",
+    "@prometheus-io/client": "0.16.1",
     "amqplib": "2.4.4",
     "fastify": "5.12.9",
     "fastify-type-provider-zod": "7.0.0",

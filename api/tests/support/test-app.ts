@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { inject } from 'vitest';
 import { createApp } from '../../src/app.ts';
-import type { DatabaseConfig } from '../../src/core/config/config.ts';
+import type { DatabaseConfig, RabbitMqConfig } from '../../src/core/config/config.ts';
 import { createDatabase, type Database } from '../../src/core/database/database.ts';
 import type { Clock } from '../../src/shared/application/clock.ts';
 import { LogRecorder } from './log-recorder.ts';
@@ -19,6 +19,8 @@ interface Options {
   /** Otro camino hacia la misma base, para poder cortarlo. */
   readonly databaseAddress?: Pick<DatabaseConfig, 'host' | 'port'>;
   readonly reportsDirectory?: string;
+  /** Otro camino o usuario de RabbitMQ. La aplicación solo se conecta si le piden las métricas. */
+  readonly rabbitMq?: Partial<RabbitMqConfig>;
 }
 
 class ManualClock implements Clock {
@@ -48,7 +50,8 @@ export class TestApp {
   }
 
   static async start(options: Options = {}): Promise<TestApp> {
-    const { publicOrigin = PUBLIC_ORIGIN, databaseAddress, reportsDirectory = 'missing-folder' } = options;
+    const { publicOrigin = PUBLIC_ORIGIN, databaseAddress, rabbitMq } = options;
+    const { reportsDirectory = 'missing-folder' } = options;
     const logs = new LogRecorder();
     const database = createDatabase({ ...inject('database'), ...databaseAddress }, logs.logger);
     const clock = new ManualClock();
@@ -60,6 +63,7 @@ export class TestApp {
         tasksPerPerson: TASKS_PER_PERSON,
         reportsPerHour: REPORTS_PER_HOUR,
         reportsDirectory,
+        rabbitMq: { ...inject('rabbitMq').api, ...rabbitMq },
       },
       database,
       logger: logs.logger,

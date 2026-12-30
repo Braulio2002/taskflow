@@ -17,6 +17,7 @@ export async function createContract(): Promise<string> {
     tasksPerPerson: 1,
     reportsPerHour: 1,
     reportsDirectory: 'unused',
+    rabbitMq: { host: 'unused', port: 1, vhost: 'unused', user: 'unused', password: '' },
   };
   const server = await createApp({ config, database, logger, clock: systemClock });
   await server.ready();

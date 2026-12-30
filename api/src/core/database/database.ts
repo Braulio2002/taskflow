@@ -7,6 +7,16 @@ import { BorrowedConnection } from './borrowed-connection.ts';
 /** Sin tablas a la vista. Cada feature declara las suyas con `$extendTables` y no conoce las de otra. */
 export type Database = Kysely<object>;
 
+export interface PoolUsage {
+  readonly inUse: number;
+  readonly idle: number;
+  readonly waiting: number;
+  readonly max: number;
+}
+
+// Kysely no deja ver su pool, y las métricas lo necesitan.
+const pools = new WeakMap<Database, Pool>();
+
 export function createDatabase(config: DatabaseConfig, logger: Logger): Database {
   const pool = new Pool({
     host: config.host,
@@ -27,7 +37,7 @@ export function createDatabase(config: DatabaseConfig, logger: Logger): Database
     // El error trae consigo la conexión entera, con la clave que permite cancelar sus consultas: solo va su texto.
     logger.warn({ reason: message }, 'idle database connection failed');
   });
-  return new Kysely({
+  const database: Database = new Kysely({
     dialect: new PostgresDialect({
       pool: {
         options: pool.options,
@@ -36,6 +46,15 @@ export function createDatabase(config: DatabaseConfig, logger: Logger): Database
       },
     }),
   });
+  pools.set(database, pool);
+  return database;
+}
+
+export function poolUsageOf(database: Database): PoolUsage {
+  const pool = pools.get(database);
+  if (pool === undefined) throw new Error('This database was not created by createDatabase');
+  const { totalCount, idleCount, waitingCount, options } = pool;
+  return { inUse: totalCount - idleCount, idle: idleCount, waiting: waitingCount, max: options.max };
 }
 
 export async function pingDatabase(database: Database): Promise<void> {

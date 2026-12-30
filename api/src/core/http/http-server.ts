@@ -14,6 +14,7 @@ import { z } from 'zod';
 import type { Logger } from '../logging/logger.ts';
 import { requestContext } from '../logging/request-context.ts';
 import { ErrorTranslator } from './error-translator.ts';
+import { isProbeRoute } from './health.routes.ts';
 import { openapiOptions } from './openapi.ts';
 import { HttpProblemError, type ProblemCatalog } from './problem.ts';
 
@@ -78,8 +79,8 @@ function followRequests(server: FastifyInstance, logger: Logger): void {
       status: reply.statusCode,
       durationMs: Math.round(reply.elapsedTime),
     };
-    // La sonda de salud pregunta cada pocos segundos: solo interesa cuando falla.
-    const isRoutineProbe = details.route.startsWith('/health/') && reply.statusCode < 400;
+    // La sonda de salud y las métricas se piden cada pocos segundos: solo interesan cuando fallan.
+    const isRoutineProbe = isProbeRoute(details.route) && reply.statusCode < 400;
     if (!isRoutineProbe) logger.info(details, 'request completed');
   });
 }

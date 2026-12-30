@@ -30,7 +30,7 @@ expect_equal "NFR-08 RabbitMQ has three users and no guest" "taskflow_api taskfl
   "$(rabbitmq list_users --no-table-headers | cut -f 1 | sort | xargs)"
 # Después del usuario va qué puede configurar, escribir y leer.
 expect_equal "NFR-08 each service only writes and reads what is its own" \
-  'taskflow_api ^$ ^taskflow\.events$ ^api\.results$
+  'taskflow_api ^$ ^(taskflow\.events|(worker\.events|api\.results)\.dead)$ ^api\.results$
 taskflow_operator ^$ ^$ ^(worker\.events|api\.results)\.dead$
 taskflow_worker ^$ ^taskflow\.results$ ^worker\.events$' \
   "$(rabbitmq list_permissions --vhost taskflow --no-table-headers | tr '\t' ' ' | sort)"

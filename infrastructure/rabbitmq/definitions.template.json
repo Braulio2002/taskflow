@@ -25,7 +25,7 @@
       "user": "taskflow_api",
       "vhost": "taskflow",
       "configure": "^$",
-      "write": "^taskflow\\.events$",
+      "write": "^(taskflow\\.events|(worker\\.events|api\\.results)\\.dead)$",
       "read": "^api\\.results$"
     },
     {
