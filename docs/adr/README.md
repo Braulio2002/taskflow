@@ -16,5 +16,5 @@ Cada archivo explica una decisión: qué problema había, qué opciones se mirar
 | [0010](0010-typescript-6.md) | TypeScript 6.0 y no 7 |
 | [0011](0011-language-and-structure.md) | Código en inglés, comentarios en español y una carpeta por servicio |
 | [0012](0012-web-data-layer.md) | En la web, los datos del servidor son de TanStack Query y la sesión tiene su propio lugar |
-
-Las fases están en el [README](../../README.md#en-qué-va).
+| [0013](0013-linux-server.md) | Un servidor Linux que se prepara con un script y respalda cifrado |
+| [0014](0014-aws.md) | Diseño en AWS, validado y sin aplicar |

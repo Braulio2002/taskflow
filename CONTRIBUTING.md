@@ -17,10 +17,10 @@ worker/               Servicio B: mantiene una copia de las tareas y arma los re
 web/                  Servicio C: las pantallas (React)
 contracts/            Lo que los servicios se prometen: OpenAPI, esquemas de los eventos y casos del promedio
 database/             Migraciones SQL, una carpeta por base
-infrastructure/       PostgreSQL, RabbitMQ, Nginx y tareas puntuales
-scripts/              Los controles que se corren igual en tu equipo y en CI
-tests/                Pruebas del sistema completo y de las migraciones
-docs/                 Requisitos, decisiones, glosario y excepciones
+infrastructure/       PostgreSQL, RabbitMQ, Nginx, tareas puntuales, el servidor Linux y el diseño en AWS
+scripts/              Los controles que se corren igual en tu equipo y en CI, y lo que se usa en la demo
+tests/                Pruebas del sistema completo, de las migraciones y de carga
+docs/                 Requisitos, arquitectura, seguridad, operación, decisiones, glosario y excepciones
 ```
 
 Una carpeta se crea con su primer archivo: no hay carpetas vacías. Tampoco hay `helpers` ni `common`. `utils/` existe solo dentro de una feature de la web, con funciones puras en archivos que dicen lo que hacen, y nunca con un `utils.ts`.
@@ -86,7 +86,7 @@ function revokeSession(session: Session, now: Date): Session {
 
 - Si la prueba demuestra un requisito, su nombre empieza con él: `FR-08 completing twice at once leaves one event`, o `test_fr_12_…` en Python. La lista está en [`docs/requirements.md`](docs/requirements.md).
 - Una conducta por prueba: preparar, actuar, comprobar. Los datos salen de *builders* e incluyen tildes y emojis.
-- Las unitarias no tocan red ni base; solo la configuración, el contrato, el latido y los archivos de reportes del worker usan el disco. Las de integración usan PostgreSQL y RabbitMQ reales.
+- Las unitarias no tocan red ni base. Usan el disco solo las que prueban un archivo, en una carpeta temporal. Las de integración usan PostgreSQL y RabbitMQ reales.
 - Todo error corregido empieza con una prueba que falla.
 - Cobertura mínima: 80 % de líneas y ramas, y 90 % en el código nuevo.
 
@@ -143,4 +143,32 @@ docker run --rm --volume "${PWD}:/app" --workdir /app node:24.24.0-alpine3.25 np
 
 Sirve igual en PowerShell. En Git Bash hay que escribir antes `MSYS_NO_PATHCONV=1`, para que no cambie las rutas del contenedor.
 
-Si cambiaste una migración, Nginx o el Compose, corre también las pruebas de `tests/infrastructure/`: `migrations.sh` no necesita nada en marcha, y `check.sh` y `restart.sh` usan el sistema levantado.
+### Pruebas del sistema completo
+
+Se corren si cambiaste una migración, Nginx, el Compose o la forma en que un servicio se recupera. Se ejecutan con `bash`, desde la raíz:
+
+| Prueba | Qué comprueba | Qué necesita |
+|---|---|---|
+| `tests/infrastructure/check.sh` | Arranque, claves, permisos, colas, puerta de entrada y registros | El sistema en marcha |
+| `tests/infrastructure/commands.sh` | La cuenta de demostración, el borrado de una cuenta y su constancia | El sistema en marcha |
+| `tests/infrastructure/restart.sh` | Que apagar una parte no pierda nada | El sistema en marcha. Lo apaga y lo enciende |
+| `tests/infrastructure/migrations.sh` | Las migraciones de ida, de vuelta y otra vez de ida | Nada |
+| `tests/infrastructure/outages.sh` | Lo mismo que `restart.sh`, pero matando y borrando con trabajo pendiente | Las imágenes construidas. Usa su propia copia |
+| `tests/infrastructure/backup.sh` | Respaldar, cambiar los datos, restaurar y comparar. También un respaldo y una restauración que fallan | Las imágenes construidas. Usa su propia copia |
+| `tests/infrastructure/linux.sh` | La preparación de un servidor, dentro de un Ubuntu | Nada |
+| `tests/infrastructure/amazon-mq.sh` | Que las colas del diseño en AWS sean las mismas | Nada |
+| `tests/infrastructure/first-start.sh` | Cuánto tarda y cuánta memoria pide el primer arranque | Un equipo sin las imágenes, para que el tiempo valga |
+| `tests/mutation/run.sh` | Que las pruebas unitarias detecten errores puestos a propósito | Nada |
+| `tests/load/run.sh` | Las metas de velocidad con 50 personas a la vez | Unos 15 minutos y el equipo sin otro trabajo. Usa su propia copia |
+
+Cada copia tiene su nombre de proyecto y su puerto, y se borra al terminar. Tus datos no se tocan. Con 4 GB de memoria para Docker, corre una a la vez.
+
+### Que las pruebas detecten errores de verdad
+
+La cobertura dice qué líneas se ejecutan, no si alguien nota cuando están mal. Antes de una versión se corren las pruebas de mutación, que rompen el código a propósito y cuentan cuántas roturas detectan las pruebas. La meta es 70 % en `domain` y `application`.
+
+```bash
+bash tests/mutation/run.sh
+```
+
+Trabaja sobre una copia dentro de un contenedor y tarda unos cinco minutos. En la versión 1.0.0, las pruebas detectan el 81 % de los cambios en la API y el 96 % en el worker. Lo que más queda sin detectar en la API son los textos internos de los errores, y los casos de uso que solo leen, que se prueban contra una base real y no entran en esta cuenta.

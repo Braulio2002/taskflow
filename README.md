@@ -1,72 +1,145 @@
 # TaskFlow
 
-Sistema de gestión de tareas con tres servicios: una API en Node, un worker en Python que genera reportes y una web en React.
-
-> **En construcción.** Hoy se puede crear una cuenta, llevar las tareas y generar un reporte con su archivo CSV o JSON. Lo que falta está en [En qué va](#en-qué-va).
+Una persona lleva sus tareas y pide reportes de cuánto se demora. Son tres servicios: una API en Node, un worker en Python que arma los reportes y una web en React. Si se cae la cola o el worker, se sigue trabajando y no se pierde nada.
 
 ## Cómo ejecutarlo
 
-Solo necesitas Docker con Compose. Probado con Docker 29.6 y Compose 5.1.
+Necesitas Docker con Compose, unos 4 GB de memoria para Docker y el puerto 8080 libre. No hace falta un archivo `.env` ni instalar nada más.
 
 ```bash
 docker compose up --build
 ```
 
-Después abre <http://localhost:8080> y crea una cuenta: no hay ninguna de fábrica.
+Abre <http://localhost:8080> y crea una cuenta. Si prefieres una con tareas ya cargadas, en otra terminal:
 
-No hace falta un archivo `.env`: las claves se generan al azar en el primer arranque y quedan en volúmenes de Docker, cada servicio con las suyas.
+```bash
+docker compose run --rm demo-data
+```
 
-Los comandos con `bash` necesitan Git y Bash; en Windows, ejecútalos en Git Bash. Los comandos con `npm` necesitan Node 24, desde la versión 24.11, y antes un `npm ci` dentro de `api/` o `web/`. Los del worker necesitan [uv](https://docs.astral.sh/uv/), que baja solo la versión de Python que falta.
+Las claves se generan al azar en el primer arranque y quedan en volúmenes de Docker, cada servicio con las suyas. Probado con Docker 29.6 y Compose 5.1. La primera vez descarga y construye todo, y tarda varios minutos: 7 min 39 s en la PC de las mediciones, con un disco mecánico. Después levanta en menos de un minuto.
+
+Para apagarlo y conservar los datos, `docker compose down`. Para borrarlo todo, `docker compose --profile tasks down -v`.
+
+## Lo que pide el reto y dónde está
+
+| El reto pide | Dónde está | Cómo comprobarlo |
+|---|---|---|
+| Servicio A: API de tareas con JWT básico | [`api/`](api), con su [contrato](contracts/openapi.json) | `npm test` dentro de `api/` |
+| SOLID y al menos dos patrones con un propósito | [Seis patrones, cada uno con su problema](docs/architecture.md#patrones-cada-uno-con-su-problema) | Los enlaces llevan al archivo |
+| Servicio B en Python: reacciona a eventos y genera un reporte | [`worker/`](worker): escribe CSV y JSON | Pide un reporte en la web y descárgalo |
+| Servicio C: web que consume la API con sus estados y errores | [`web/`](web) | `npm run test:e2e` dentro de `web/` |
+| Comunicación por HTTP o cola | RabbitMQ, con el evento guardado junto al cambio ([ADR 0002](docs/adr/0002-queue-with-transactional-outbox.md)) | `bash scripts/demo/watch-copy.sh` y apaga la cola |
+| Todo con un comando | [`docker-compose.yml`](docker-compose.yml) | `bash tests/infrastructure/check.sh` |
+| Linux: usuarios, permisos, Nginx y automatización | [`infrastructure/linux/`](infrastructure/linux) y su [ADR](docs/adr/0013-linux-server.md) | `bash tests/infrastructure/linux.sh` |
+| AWS, en teoría o como código | [Diseño](docs/aws.md) y [Terraform](infrastructure/aws) validado, sin desplegar | `bash scripts/check-repository.sh` |
+| Pruebas unitarias | 1345 pruebas unitarias y de integración: 445 de la API, 390 del worker y 510 de la web, con más del 96 % de las ramas cubiertas | `npm test` y `uv run --directory worker --locked pytest --cov` |
+| Cero credenciales escritas | Se crean solas ([ADR 0009](docs/adr/0009-secrets-on-first-start.md)) | CI busca claves en los archivos y en todo el historial |
+| Commits ordenados | Uno por cambio. Los que agregan o corrigen algo citan su requisito | `git log` |
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  browser([Navegador]) -->|puerto 8080| web[web<br/>Nginx y React]
+  web -->|/api/| api[api<br/>Node]
+  api --> apidb[(Base de la API)]
+  api <-->|eventos y respuestas| queue{{RabbitMQ}}
+  queue <--> worker[worker<br/>Python]
+  worker --> workerdb[(Copia de las tareas)]
+  worker -->|CSV y JSON| files[/Reportes/]
+  files --> api
+```
+
+Cuando una tarea cambia, la API guarda el cambio y su aviso en una misma transacción. Después lo envía por la cola. El worker mantiene con esos avisos su propia copia de las tareas, y con ella arma cada reporte. Solo si nota que le falta un cambio le pide a la API una copia completa.
+
+Los diagramas completos, los datos y los patrones están en [arquitectura](docs/architecture.md).
+
+## Por qué así
+
+| Decisión | Por qué | Qué cuesta |
+|---|---|---|
+| El reporte lo hace otro servicio, por una cola | Si el worker cae, las tareas siguen. Si vuelve, se pone al día solo | La copia va un poco detrás, normalmente menos de un segundo |
+| El aviso se guarda junto con el cambio | Entre guardar y avisar puede haber un corte. Así no se pierde el aviso | Una tabla más y un proceso que la vacía |
+| Cada cambio lleva un número por persona | Con un solo dato el worker sabe si algo llegó repetido o si falta. Un reporte nunca sale incompleto en silencio | Los cambios de una misma persona se guardan de uno en uno |
+| Un solo consumidor a la vez | El orden importa más que la velocidad | Un segundo worker da respaldo, no velocidad |
+| Token de 15 minutos en memoria y renovación en una cookie que los scripts no leen | Lo que dura no se puede robar con un script | Un token copiado sirve hasta que vence |
+| Fastify con las piezas conectadas a mano, y no NestJS | Se ve qué depende de qué, sin decoradores | Más líneas donde se conecta todo |
+
+Cada decisión tiene su [ADR](docs/adr/README.md), con lo que se descartó.
+
+## Qué se midió
+
+El 29 y el 30/12/2026, en una PC con Core i5-11400F y 16 GB, Windows 11, y Docker con 6 procesadores, 4 GB y los datos en un disco mecánico. Las metas están en [requisitos](docs/requirements.md).
+
+| Qué | Meta | Medido | Cómo repetirlo |
+|---|---|---|---|
+| Leer tareas, con 50 personas a la vez (p95) | 200 ms | 4 ms, y 6 ms en una cuenta de 10 000 tareas | `bash tests/load/run.sh` |
+| Crear o cambiar una tarea, con la misma carga (p95) | 300 ms | 161 ms | `bash tests/load/run.sh` |
+| Un reporte, desde que se pide hasta que se ve (p95) | 5 s | 3.9 s | `bash tests/load/run.sh` |
+| Igualar la copia después de 60 s sin cola | 30 s | 10 s | `bash tests/infrastructure/outages.sh` |
+| Primer arranque, sin imágenes descargadas | 5 min | **7 min 39 s: no cumple** | `bash tests/infrastructure/first-start.sh` |
+| Memoria de todo el sistema, recién levantado | 2 GB | 300 MB | `bash tests/infrastructure/first-start.sh` |
+| JavaScript comprimido de la primera carga | 150 kB | 145 kB | `npm run build && npm run check:size` dentro de `web/` |
+| Contenido principal a la vista, en un teléfono | 2.5 s | 0.8 s simulado con Lighthouse | Lighthouse 13.9 |
+| Volver desde un respaldo | 1 hora | Entre 18 y 24 s | `bash tests/infrastructure/backup.sh` |
+
+Algunas cifras necesitan contexto:
+
+- **El primer arranque no llegó a la meta en esta PC.** Se midió en un Docker vacío, y el límite es el disco mecánico: mientras se descomprimían las imágenes, copiar dos archivos pequeños tardó 46 s. CI lo mide en un equipo limpio con cada cambio.
+- **El reporte es lo más ajustado.** Mientras las 50 personas trabajan se piden 60 reportes en dos minutos, desde 11 cuentas. Son más de los 50 que todas juntas podrían pedir con su límite de 30 por hora. Seis personas pidiendo sin pausa llegan a 5.8 s: ese es el techo de un solo worker, unos 1.6 reportes por segundo.
+- **Con la carga, la memoria llega a 650 MB,** sumando el pico de cada contenedor.
+- **En un teléfono lento la web tarda más de lo que dice la simulación.** Con la red y el procesador frenados de verdad, el contenido aparece en 3.2 a 3.6 s. Es el último punto de «Con una semana más».
+- **La cobertura no dice si las pruebas detectan errores.** Por eso se cambió el código a propósito en las reglas del negocio: las pruebas notaron el 81 % de los cambios en la API y el 96 % en el worker.
+
+## Límites conocidos
+
+- **Hay un PostgreSQL y un RabbitMQ.** Si cae la base no se puede trabajar: la web muestra el error y se recupera sola cuando la base vuelve. Con la cola caída se sigue trabajando.
+- **Un solo worker procesa a la vez.** Otro sirve de relevo, no da más velocidad ([ADR 0004](docs/adr/0004-single-active-consumer.md)).
+- **Los respaldos quedan en el mismo servidor.** Si se pierde el equipo, se pierden con él.
+- **Un token copiado sirve hasta 15 minutos**, aunque se cierre la sesión. Los demás riesgos que se aceptan están en [seguridad](docs/security.md#riesgos-aceptados).
+- **No se probó:** Safari en una Mac real, un lector de pantalla con una persona, el arranque con systemd en un servidor ni nada en AWS. Tampoco hubo una prueba de intrusión externa.
+- **En Windows, con el equipo cargado,** Docker Desktop a veces deja colgada una conexión a `localhost` por varios segundos. Al repetirla, responde.
+
+## Con una semana más
+
+En este orden:
+
+1. **Sacar los respaldos del servidor** y ensayar la vuelta en otro equipo.
+2. **Lo que falta para AWS:** guardar los reportes en S3 y cifrar la conexión con la cola. La lista completa está en [su diseño](docs/aws.md#lo-que-falta-antes-de-desplegar).
+3. **Ver todo en un solo lugar:** trazas con OpenTelemetry, tableros en Grafana y avisos de errores. Las métricas ya se publican; falta quien las recoja.
+4. **Correo:** confirmar la cuenta y recuperar la contraseña. También cierra el riesgo de saber quién tiene cuenta.
+5. **Que cada persona elimine su cuenta** desde la web, y una política de privacidad que se acepte al registrarse.
+6. **Una carga más rápida en un teléfono lento:** pedir los archivos de cada página a la vez y no uno tras otro.
+
+## Comandos
+
+Con el sistema en marcha:
 
 | Quiero… | Comando |
 |---|---|
-| Comprobar que todo quedó bien, con el sistema en marcha | `bash tests/infrastructure/check.sh` |
-| Comprobar qué pasa al apagar una parte, y que los datos y la sesión siguen ahí | `bash tests/infrastructure/restart.sh` |
-| Probar las migraciones de ida y de vuelta | `bash tests/infrastructure/migrations.sh` |
-| Revisar la API o la web, dentro de su carpeta | `npm run check` |
-| Probar la API o la web, dentro de su carpeta | `npm test` |
-| Revisar el worker | `bash worker/check.sh` |
-| Probar el worker | `uv run --directory worker --locked pytest --cov` |
-| Ver los mensajes que nadie pudo procesar, sin sacarlos de su cola | `docker compose run --rm dead-letters` |
-| Bajar los navegadores, una sola vez y dentro de `web/` | `npx playwright install chromium firefox webkit` |
-| Recorrer la web en Chromium, Firefox, WebKit y un tamaño de teléfono, dentro de `web/` y con el sistema en marcha | `npm run test:e2e` |
-| Revisar el código antes de subirlo | `bash scripts/check-repository.sh` |
-| Buscar vulnerabilidades en las imágenes | `bash scripts/scan-images.sh` |
-| Apagarlo y conservar los datos | `docker compose down` |
-| Empezar de cero, borrando datos y claves | `docker compose down -v` |
+| Una cuenta con tareas de ejemplo | `docker compose run --rm demo-data` |
+| Ver la diferencia entre la API y el worker, segundo a segundo | `bash scripts/demo/watch-copy.sh` |
+| Seguir por los tres servicios el código de un error | `bash scripts/demo/follow-code.sh 7F3A-91C2` |
+| Ver los mensajes que nadie pudo procesar | `docker compose run --rm dead-letters` |
+| Comprobar que todo quedó bien | `bash tests/infrastructure/check.sh` |
+| Comprobar que apagar una parte no pierde nada | `bash tests/infrastructure/restart.sh` |
 
-## En qué pantallas se ve
-
-En computadora, la web es una ventana sobre un fondo de cubos. En tabletas y teléfonos, hasta 860 píxeles de ancho, ocupa toda la pantalla y no descarga esa imagen.
-
-En un monitor grande crece sola, hasta 2,1 veces su tamaño, desde Chrome y Edge 140, Safari 26 y Firefox 158. En las versiones anteriores se queda en su tamaño normal.
-
-Al ampliar con Ctrl y +, la web deja de crecer por su cuenta, así que en un monitor grande los primeros pasos casi no se notan. Los textos llegan al doble de su tamaño al 500 % o antes, en 2560 × 1305 y en 3840 × 2025: las pruebas lo comprueban con el título de la página y el nombre de una tarea. Falta comprobar hasta dónde deja ampliar Safari en una Mac.
+Los de `bash` necesitan Git Bash en Windows. Respaldar, restaurar, borrar una cuenta y cambiar las claves están en [operación](docs/operations.md). Las demás pruebas y los controles del código, en [CONTRIBUTING.md](CONTRIBUTING.md#antes-de-subir-un-cambio).
 
 ## Dónde está cada cosa
 
 | Carpeta | Qué hay |
 |---|---|
-| [`api/`](api) | Servicio A, en Node: cuentas, sesiones, tareas y pedidos de reportes |
-| [`worker/`](worker) | Servicio B, en Python: mantiene una copia de las tareas, y con ella calcula los reportes y escribe sus archivos sin preguntarle a la API |
-| [`web/`](web) | Servicio C, en React |
-| [`contracts/`](contracts) | Lo que los servicios se prometen: la [API](contracts/openapi.json), los [eventos](contracts/events), con un ejemplo de cada uno, y los [casos del promedio](contracts/rules) que prueban los dos servicios |
-| [`database/`](database) | Migraciones SQL, una carpeta por base |
-| [`infrastructure/`](infrastructure) | Nginx, PostgreSQL, RabbitMQ y las tareas de arranque |
-| [`tests/`](tests) | Pruebas del sistema completo y de las migraciones |
-| [`scripts/`](scripts) | Los controles que corren igual en tu equipo y en CI |
-| [`docs/`](docs) | [Requisitos](docs/requirements.md), [decisiones](docs/adr/README.md), [glosario](docs/glossary.md) y [excepciones](docs/exceptions.md) |
-
-## En qué va
-
-| Fase | Qué trae | Estado |
-|---|---|---|
-| 0 | La base: claves, PostgreSQL, RabbitMQ y migraciones | Lista |
-| 1 | Cuentas y sesiones, en la API y en la web | Lista |
-| 2 | Tareas, y su copia en el worker | Lista |
-| 3 | Reportes, de punta a punta | Lista |
-| 4 | Pruebas de carga, de cola caída y de los recorridos completos. Las de cuentas, tareas y reportes ya están | Sigue |
-| 5 | Linux y diseño en AWS | Pendiente |
-| 6 | Documentación y cierre | Pendiente |
+| [`api/`](api), [`worker/`](worker) y [`web/`](web) | Los servicios A, B y C, cada uno con sus pruebas |
+| [`contracts/`](contracts) | Lo que se prometen: la [API](contracts/openapi.json), los [eventos](contracts/events) y los [casos del promedio](contracts/rules) que prueban los dos servicios |
+| [`database/`](database) | Migraciones en SQL, una carpeta por base |
+| [`infrastructure/`](infrastructure) | PostgreSQL, RabbitMQ, Nginx, el servidor Linux y el diseño en AWS |
+| [`tests/`](tests) | Pruebas del sistema completo, de carga y de mutación |
+| [`scripts/`](scripts) | Los controles del código y lo que se usa en la demo |
+| [`docs/`](docs) | [Requisitos](docs/requirements.md), [arquitectura](docs/architecture.md), [seguridad](docs/security.md), [operación](docs/operations.md), [AWS](docs/aws.md), [decisiones](docs/adr/README.md), [glosario](docs/glossary.md) y [excepciones](docs/exceptions.md) |
 
 El código está en inglés; los comentarios y la documentación, en español. Las convenciones están en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licencia
+
+[MIT](LICENSE). La letra es Instrument Sans (SIL Open Font License 1.1) y los íconos son de Phosphor (MIT). Las licencias de todo lo que va en la web están en `/licenses.txt`, con el sistema en marcha.

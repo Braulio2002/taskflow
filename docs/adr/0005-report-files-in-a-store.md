@@ -30,7 +30,7 @@ En Compose, el almacén es un volumen. En AWS sería un bucket de S3. La respues
 
 - Con los dos servicios en máquinas distintas, el volumen no alcanza: hace falta el adaptador de S3. Es una clase nueva en cada servicio, detrás del puerto que ya existe, y no está escrita.
 - El respaldo no incluye esta carpeta: un reporte es una foto que se puede volver a generar.
-- La carpeta no tiene una cuota por persona. Con uso normal un reporte pesa unos kilobytes, pero quien pida 30 por hora con 10 000 tareas deja unos 2.5 GB por día. Si pasara, se guardan solo los 20 últimos de cada persona, que son los que la API muestra.
+- La carpeta no tiene una cuota por persona. Con uso normal un reporte pesa unos kilobytes, pero quien pida 30 por hora con 10 000 tareas deja unos 2.5 GB por día. Hoy solo se borran por antigüedad. Si llegara a pasar, bastaría con conservar los 20 últimos de cada persona, que son los que la API muestra.
 - La API no comprueba el contenido del archivo que entrega. Se apoya en que nadie más que el worker puede escribir en esa carpeta.
 - Un reporte listo puede quedar sin archivos. Hacen falta dos fallas seguidas: el worker muere justo después de avisar, y al que repite el pedido se le cae la base mientras escribe. Como ya no sabe si la cuenta existe, borra lo que escribió, y la descarga responde `410`. Se prefiere eso a dejar los archivos de una cuenta borrada.
 

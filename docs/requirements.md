@@ -6,7 +6,7 @@ Cada requisito tiene un código. La prueba que lo demuestra empieza con él y lo
 
 Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 
-**Fuera, a propósito:** equipos y tareas compartidas, recuperar la contraseña por correo, modo oscuro, otros idiomas, app móvil nativa, un botón para eliminar la cuenta y un despliegue real en AWS. Quien quiera eliminar su cuenta lo solicita. El worker ya borra lo suyo al recibir `account.deleted`; el procedimiento que borra la cuenta en la API y envía ese aviso se escribe en la fase 6.
+**Fuera, a propósito:** equipos y tareas compartidas, recuperar la contraseña por correo, modo oscuro, otros idiomas, app móvil nativa, un botón para eliminar la cuenta y un despliegue real en AWS. Quien quiera eliminar su cuenta lo solicita, y quien opera la borra en los dos servicios con [un comando](operations.md#borrar-una-cuenta).
 
 ## Requisitos funcionales
 
@@ -14,7 +14,7 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 |---|---|---|
 | FR-01 Registro | Con nombre, correo válido y contraseña de 12 a 128 caracteres crea la cuenta y abre sesión. Rechaza las contraseñas más comunes, como `123456789012` | Cada campo muestra su error |
 | FR-02 Ingreso | Mismo mensaje y mismo tiempo, exista o no el correo | Conserva el correo escrito |
-| FR-03 Intentos | Al sexto fallo en 5 minutos responde `429` con `Retry-After` | Dice cuántos minutos faltan |
+| FR-03 Intentos | Después de cinco fallos en 5 minutos, el siguiente intento responde `429` con `Retry-After`, aunque la contraseña sea la correcta | Dice cuántos minutos faltan |
 | FR-04 Sesión | Cerrar sesión impide renovarla. Un token ya emitido vence solo, en 15 minutos como máximo. Recargar dos veces seguidas no cierra la sesión | Se renueva sin que se note. Si vence, ingresa y vuelve a la misma página |
 | FR-05 Crear | Repetir el mismo envío no duplica la tarea | Un fallo conserva lo escrito |
 | FR-06 Listar y buscar | Entrega las de un estado, de la más nueva a la más antigua, por páginas. Busca por título sin importar tildes ni mayúsculas. La ñ sí cuenta: «ano» no encuentra «año» | Pide una lista por estado, cada una con su total y su «Ver más» |
@@ -51,13 +51,13 @@ Una persona necesita saber qué tiene en curso, qué sigue y cuánto se demora.
 
 | Código | Qué | Meta | Cómo se mide |
 |---|---|---|---|
-| NFR-01 | Lectura de tareas | p95 < 200 ms con 50 usuarios a la vez y 10 000 tareas en una cuenta | k6 |
-| NFR-02 | Escritura | p95 < 300 ms en la misma carga | k6 |
-| NFR-03 | Reporte | p95 < 5 s desde pedirlo hasta verlo | k6 |
-| NFR-04 | Diferencia entre la copia y la API | 0 tareas, como máximo 30 s después de que vuelva una cola caída por 60 s | Prueba de fallos |
+| NFR-01 | Lectura de tareas | p95 < 200 ms con 50 usuarios a la vez y 10 000 tareas en una cuenta | k6, con `tests/load/run.sh` |
+| NFR-02 | Escritura | p95 < 300 ms en la misma carga | La misma prueba |
+| NFR-03 | Reporte | p95 < 5 s desde pedirlo hasta verlo, con 50 usuarios a la vez y al menos tantos reportes como su límite les deja pedir entre todos (30 por hora cada uno) | La misma prueba |
+| NFR-04 | Diferencia entre la copia y la API | 0 tareas, como máximo 30 s después de que vuelva una cola caída por 60 s | `tests/infrastructure/outages.sh` |
 | NFR-05 | Carga inicial de la web | < 150 kB de JavaScript comprimido, LCP < 2.5 s, CLS < 0.1 | size-limit y Lighthouse, en móvil. CI repite la carga con la red lenta aplicada de verdad, con un tope de 4 s para que no empeore |
 | NFR-06 | Accesibilidad | WCAG 2.2 AA | axe y recorrido con teclado |
-| NFR-07 | Primer arranque en un equipo limpio | Menos de 5 minutos y menos de 2 GB de memoria, en Intel y en ARM | CI, sin caché |
+| NFR-07 | Primer arranque en un equipo limpio | Menos de 5 minutos y menos de 2 GB de memoria, en Intel y en ARM | `tests/infrastructure/first-start.sh`, que CI ejecuta en equipos sin caché |
 | NFR-08 | Aislamiento entre servicios | Cada uno lee solo sus claves y entra solo a su base y a sus colas | `tests/infrastructure/check.sh` |
 
-CI comprueba en cada cambio el peso de la web (NFR-05), la accesibilidad (NFR-06), el aislamiento (NFR-08) y la parte del worker en NFR-03 y NFR-04. Las demás son metas y se miden en la fase 4, igual que esas dos con el sistema completo. El README publica solo lo que se midió, con la fecha y el equipo.
+CI comprueba en cada cambio de NFR-04 a NFR-08. La carga (NFR-01 a NFR-03) se mide a mano, en un equipo sin otro trabajo: en uno compartido, el mismo código da cifras distintas cada vez. El README publica solo lo que se midió, con la fecha y el equipo.
