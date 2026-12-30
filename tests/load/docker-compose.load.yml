@@ -1,0 +1,32 @@
+# Lo que se le suma a docker-compose.yml para las pruebas de carga. Lo usa tests/load/run.sh, con el proyecto
+# taskflow-load: es una copia aparte, con los mismos límites de memoria y CPU.
+services:
+  web:
+    networks: [load]
+    volumes:
+      - ./tests/load/trusted-proxy.conf:/etc/nginx/trusted-proxies/load-test.conf:ro
+
+  k6:
+    container_name: ${COMPOSE_PROJECT_NAME}-k6
+    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+    profiles: [tasks]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      K6_NO_USAGE_REPORT: "true"
+      # La de las cuentas de prueba: run.sh la crea al azar en cada corrida, y se borran al terminar.
+      LOAD_PASSWORD:
+    volumes:
+      - ./tests/load:/load:ro
+    working_dir: /load
+    tmpfs: [/tmp]
+    networks: [load]
+
+networks:
+  # Solo para k6 y la web, sin salida a internet. La subred es fija porque Nginx la nombra en trusted-proxy.conf.
+  load:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.213.7.0/24
